@@ -1,10 +1,10 @@
 import { useMemo } from "react";
+import { todayISO } from "@/lib/date";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   FileText, Calendar, CheckSquare, TrendingUp, Tag, BarChart
 } from "lucide-react";
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
 
 function StatCard({ icon: Icon, label, value, color = "text-slate-700 dark:text-slate-200" }) {
   return (
@@ -59,7 +59,7 @@ export default function StatsPanel({ notes }) {
   }, [notes]);
 
   return (
-    <Card className="rounded-[28px] border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm print:hidden">
+    <Card className="rounded-2xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm print:hidden">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-lg">
           <BarChart className="h-5 w-5" /> Your Stats

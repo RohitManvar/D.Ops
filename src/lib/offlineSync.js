@@ -1,6 +1,8 @@
 import { supabase } from "./supabaseClient";
+import { storageKey } from "./demo/mode";
 
-const QUEUE_KEY = "dops-offline-queue";
+// Separate queue in the demo, so real unsynced edits are never flushed into sample data
+const QUEUE_KEY = storageKey("dops-offline-queue");
 
 export const addToOfflineQueue = (table, id, payload, userId) => {
   try {

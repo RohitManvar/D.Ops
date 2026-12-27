@@ -4,6 +4,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, FolderKanban, Calendar, Trash2, Edit2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { containerVariants, itemVariants } from '@/lib/animations';
+import { useWorkspace } from '@/context/WorkspaceProvider';
+import { todayISO, parseISODate } from '@/lib/date';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthProvider';
 import { useToast } from '@/components/ui/toast';
@@ -12,6 +14,7 @@ export default function ProjectList() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { addToast } = useToast();
+  const { refreshProjects } = useWorkspace();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showNew, setShowNew] = useState(false);
@@ -47,7 +50,7 @@ export default function ProjectList() {
       user_id: user.id,
       name: newProject.name,
       company: newProject.company || 'Internal',
-      start_date: newProject.startDate || new Date().toISOString().split('T')[0]
+      start_date: newProject.startDate || todayISO()
     };
 
     const { data, error } = await supabase.from('gantt_projects').insert(payload).select().single();
@@ -63,7 +66,8 @@ export default function ProjectList() {
       
       setProjects([data, ...projects]);
       setShowNew(false);
-      navigate(`/project-gantt/${data.id}`);
+      refreshProjects();
+      navigate(`/project/${data.id}`);
     }
   };
 
@@ -76,6 +80,7 @@ export default function ProjectList() {
         addToast("Error deleting project", "error");
       } else {
         setProjects(projects.filter(p => p.id !== id));
+        refreshProjects();
       }
     }
   };
@@ -103,22 +108,18 @@ export default function ProjectList() {
       addToast("Failed to update project", "error");
     } else {
       setProjects(projects.map(p => p.id === id ? { ...p, ...payload } : p));
+      refreshProjects();
     }
     setEditingProject(null);
   };
 
   return (
     <div className="min-h-screen bg-transparent text-slate-900 dark:text-slate-100 p-4 md:p-8 transition-colors duration-300 font-sans">
-      <div className="max-w-5xl mx-auto pt-10">
+      <div className="max-w-5xl mx-auto">
         <div className="mb-10 flex items-start justify-between">
           <div>
-            <Link to="/">
-              <Button variant="ghost" size="sm" className="mb-4 -ml-2 text-slate-500 hover:text-slate-900 dark:hover:text-white">
-                <ArrowLeft className="h-4 w-4 mr-2" /> Back to Dashboard
-              </Button>
-            </Link>
-            <h1 className="text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mb-2">Projects</h1>
-            <p className="text-slate-500 dark:text-slate-400">Select a project to view its Gantt chart, or create a new one.</p>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 mb-2">Projects</h1>
+            <p className="text-slate-500 dark:text-slate-400">Backlog, sprints, plan and documents, kept together.</p>
           </div>
           <Button onClick={() => setShowNew(!showNew)} className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-sm">
             <Plus className="h-4 w-4 mr-2" /> Create Project
@@ -143,7 +144,7 @@ export default function ProjectList() {
               </div>
               <div className="md:col-span-3 flex justify-end gap-2 mt-2">
                 <Button type="button" variant="ghost" onClick={() => setShowNew(false)}>Cancel</Button>
-                <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white">Save & Continue</Button>
+                <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white">Save & Continue</Button>
               </div>
             </form>
           </motion.div>
@@ -186,18 +187,18 @@ export default function ProjectList() {
                       </div>
                     </div>
                   ) : (
-                    <Link to={`/project-gantt/${proj.id}`} className="block h-full group">
+                    <Link to={`/project/${proj.id}`} className="block h-full group">
                       <div className="h-full p-6 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors duration-300 rounded-3xl relative overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-md">
                         <div>
                           <div className="flex items-start justify-between mb-4">
                             <div className="h-10 w-10 rounded-xl bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform duration-500">
                               <FolderKanban className="h-5 w-5" />
                             </div>
-                            <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <button onClick={(e) => handleStartEdit(e, proj)} className="text-slate-300 hover:text-blue-500 p-1">
+                            <div className="flex gap-1 md:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+                              <button onClick={(e) => handleStartEdit(e, proj)} aria-label={`Edit ${proj.name}`} className="text-slate-400 hover:text-blue-500 p-1">
                                 <Edit2 className="h-4 w-4" />
                               </button>
-                              <button onClick={(e) => handleDelete(e, proj.id)} className="text-slate-300 hover:text-red-500 p-1">
+                              <button onClick={(e) => handleDelete(e, proj.id)} aria-label={`Delete ${proj.name}`} className="text-slate-400 hover:text-red-500 p-1">
                                 <Trash2 className="h-4 w-4" />
                               </button>
                             </div>
@@ -206,7 +207,7 @@ export default function ProjectList() {
                           <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">{proj.company}</p>
                         </div>
                         <div className="flex items-center text-xs text-slate-400 dark:text-slate-500 font-medium">
-                          <Calendar className="h-3.5 w-3.5 mr-1.5" /> Start: {new Date(proj.start_date).toLocaleDateString()}
+                          <Calendar className="h-3.5 w-3.5 mr-1.5" /> Start: {parseISODate(proj.start_date).toLocaleDateString()}
                         </div>
                       </div>
                     </Link>

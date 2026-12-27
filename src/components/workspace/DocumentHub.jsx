@@ -10,6 +10,13 @@ import { ArrowLeft, FileText, Plus, Search, Trash2, CalendarDays } from 'lucide-
 import { useToast } from '@/components/ui/toast';
 import ConfirmDialog from '@/components/ui/confirm-dialog';
 
+// Anyone with a write link can edit a document, so its HTML is never injected here.
+// DOMParser doesn't run scripts or load images.
+const previewText = (html) => {
+  const spaced = (html || '').replace(/<\/(p|h[1-6]|li|tr)>/g, '$& ');
+  return new DOMParser().parseFromString(spaced, 'text/html').body.textContent.trim().slice(0, 320) || 'Empty document';
+};
+
 export default function DocumentHub() {
   const { projectId } = useParams();
   const { user } = useAuth();
@@ -117,7 +124,7 @@ export default function DocumentHub() {
   );
 
   return (
-    <div className="min-h-screen bg-[#f7f6f3] dark:bg-slate-900 text-slate-900 dark:text-slate-100 transition-colors duration-300 p-6 md:p-8">
+    <div className="min-h-screen bg-background text-slate-900 dark:text-slate-100 transition-colors duration-300 p-6 md:p-8">
       <ConfirmDialog
         open={!!deleteId}
         title="Delete Document"
@@ -130,16 +137,11 @@ export default function DocumentHub() {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <Link to={projectId ? `/project/${projectId}` : "/"}>
-              <Button variant="ghost" className="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 rounded-xl px-3">
-                <ArrowLeft className="h-4 w-4 mr-2" /> Back
-              </Button>
-            </Link>
             <div>
-              <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                {projectId ? 'Project Documents' : 'Global Documents'}
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+                {projectId ? 'Project documents' : 'Documents'}
               </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Create and edit Word-like documents</p>
+              
             </div>
           </div>
           <Button 
@@ -195,7 +197,7 @@ export default function DocumentHub() {
                   
                   {/* Document Preview (Mockup) */}
                   <Link to={projectId ? `/project/${projectId}/documents/${doc.id}` : `/documents/${doc.id}`} className="flex-1 bg-slate-50 dark:bg-slate-900/50 p-4 border-b border-slate-100 dark:border-slate-700/50 overflow-hidden cursor-pointer flex justify-center pt-8">
-                     <div className="bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700 w-3/4 h-full rounded-t-md p-3 text-[8px] text-slate-300 dark:text-slate-600 overflow-hidden" dangerouslySetInnerHTML={{ __html: doc.content?.substring(0, 500) || '...' }} />
+                     <div className="bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700 w-3/4 h-full rounded-t-md p-3 text-[9px] leading-relaxed text-slate-500 dark:text-slate-400 overflow-hidden">{previewText(doc.content)}</div>
                   </Link>
                   
                   {/* Document Info */}
@@ -217,7 +219,8 @@ export default function DocumentHub() {
                       </div>
                       <button 
                         onClick={(e) => { e.preventDefault(); setDeleteId(doc.id); }}
-                        className="opacity-0 group-hover:opacity-100 p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-all shrink-0"
+                        aria-label={`Delete ${doc.title || "document"}`}
+                        className="md:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-all shrink-0"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>

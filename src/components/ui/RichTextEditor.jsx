@@ -1,31 +1,24 @@
-import React from 'react';
-import MDEditor from '@uiw/react-md-editor';
-import { useTheme } from '@/context/ThemeProvider';
+import React, { useLayoutEffect, useRef } from 'react';
 
-export function RichTextEditor({ value, onChange, placeholder, minHeight = 150 }) {
-  const { dark } = useTheme();
+/** A plain text box that grows with its content. */
+export function RichTextEditor({ value, onChange, placeholder, label, minHeight = 150 }) {
+  const ref = useRef(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [value]);
 
   return (
-    <div className="w-full relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-sm transition-all focus-within:ring-2 focus-within:ring-indigo-500">
-      <div data-color-mode={dark ? "dark" : "light"}>
-        <MDEditor
-          value={value || ''}
-          onChange={(val) => onChange(val || '')}
-          height={minHeight}
-          preview="edit"
-          hideToolbar={true}
-          textareaProps={{
-            placeholder: placeholder
-          }}
-          style={{
-            borderRadius: '0',
-            border: 'none',
-            boxShadow: 'none',
-            '--color-canvas-default': 'transparent',
-            backgroundColor: dark ? '#1e293b' : '#ffffff',
-          }}
-        />
-      </div>
-    </div>
+    <textarea
+      ref={ref}
+      aria-label={label}
+      value={value || ''}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      style={{ minHeight }}
+      className="block w-full resize-none overflow-hidden rounded-lg border border-input bg-card px-3 py-2.5 text-sm leading-relaxed outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
+    />
   );
 }

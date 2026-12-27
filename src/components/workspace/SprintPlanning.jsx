@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
+import { formatShort } from '@/lib/date'
 import { supabase } from '@/lib/supabaseClient'
 import { useAuth } from '@/context/AuthProvider'
 import { Button } from '@/components/ui/button'
@@ -11,12 +12,7 @@ import { useToast } from '@/components/ui/toast'
 import { ArrowLeft, Plus, CheckCircle, Send, CheckCheck, Trash2, Edit2, BarChart, FolderInput, ChevronDown } from 'lucide-react'
 import ConfirmDialog from '@/components/ui/confirm-dialog'
 
-const formatDate = (dateStr) => {
-  if (!dateStr) return '';
-  const [year, month, day] = dateStr.split('-');
-  if (!year || !month || !day) return dateStr;
-  return `${day}-${month}-${year}`;
-}
+const formatDate = formatShort
 
 const sortOptions = [
   { value: 'newest_start', label: 'Start Date (Newest First)' },
@@ -300,17 +296,12 @@ export default function SprintPlanning() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f6f3] dark:bg-slate-900 p-4 md:p-8">
+    <div className="min-h-screen bg-background p-4 md:p-8">
       <div className="max-w-4xl mx-auto">
         <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <Link to={projectId ? `/project/${projectId}` : "/"}>
-              <Button variant="ghost" className="mb-4 -ml-4">
-                <ArrowLeft className="h-4 w-4 mr-2" /> Back to {projectId ? 'Project' : 'Dashboard'}
-              </Button>
-            </Link>
-            <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">{projectId ? 'Project Sprints' : 'Global Sprint Planning'}</h1>
-            <p className="text-slate-500 dark:text-slate-400">Define sprint goals, assign timeframe, and request approvals.</p>
+            <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{projectId ? 'Project sprints' : 'Sprints'}</h1>
+            <p className="text-slate-500 dark:text-slate-400">Set a goal and dates, then ask a reviewer to approve it.</p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative">
@@ -349,7 +340,7 @@ export default function SprintPlanning() {
               </AnimatePresence>
             </div>
             
-            <Button onClick={() => setIsModalOpen(true)} className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white h-10 shadow-md px-5">
+            <Button onClick={() => setIsModalOpen(true)} className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white h-10 px-5">
               <Plus className="h-4 w-4 mr-2" /> Create Sprint
             </Button>
           </div>
@@ -369,7 +360,7 @@ export default function SprintPlanning() {
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="fixed left-1/2 top-1/2 z-50 w-[95%] max-w-2xl -translate-x-1/2 -translate-y-1/2 rounded-[24px] border border-slate-200 bg-white p-6 md:p-8 shadow-xl dark:border-slate-800 dark:bg-slate-900"
+              className="fixed left-1/2 top-1/2 z-50 w-[95%] max-w-2xl -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-slate-200 bg-white p-6 md:p-8 shadow-xl dark:border-slate-800 dark:bg-slate-900"
             >
               <h2 className="text-xl font-bold mb-6 text-slate-900 dark:text-white">
                 {editingSprintId ? 'Edit Sprint' : 'Create New Sprint'}
@@ -441,7 +432,7 @@ export default function SprintPlanning() {
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="fixed left-1/2 top-1/2 z-50 w-[95%] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[24px] border border-slate-200 bg-white p-6 md:p-8 shadow-xl dark:border-slate-800 dark:bg-slate-900"
+              className="fixed left-1/2 top-1/2 z-50 w-[95%] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-slate-200 bg-white p-6 md:p-8 shadow-xl dark:border-slate-800 dark:bg-slate-900"
             >
               <h2 className="text-xl font-bold mb-2 text-slate-900 dark:text-white">
                 Assign to Project
@@ -513,12 +504,13 @@ export default function SprintPlanning() {
                       <h3 className="font-semibold text-lg text-slate-900 dark:text-slate-100 whitespace-pre-wrap leading-relaxed">
                         {s.goal}
                       </h3>
-                      <span className="mt-1 shrink-0 text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300">
+                      <span className="mt-1 shrink-0 text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300">
                         {s.status}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 mt-1">
                       <p className="text-sm text-slate-500">
+                        {!projectId && projects.find(p => p.id === s.project_id) && `${projects.find(p => p.id === s.project_id).name}, `}
                         {s.start_date || s.end_date ? (
                           `${formatDate(s.start_date) || 'TBD'} to ${formatDate(s.end_date) || 'TBD'}`
                         ) : (
@@ -532,8 +524,7 @@ export default function SprintPlanning() {
                       )}
                     </div>
                     {s.deliverables && (
-                      <div className="mt-3 text-sm text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-                        <span className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Deliverables:</span>
+                      <div className="mt-3 text-sm text-slate-600 dark:text-slate-400">
                         <div className="whitespace-pre-wrap leading-relaxed">
                           {s.deliverables}
                         </div>
@@ -559,7 +550,7 @@ export default function SprintPlanning() {
                         <BarChart className="h-4 w-4 mr-2" /> Add to GChart
                       </Button>
                     )}
-                    {!projectId && (
+                    {!projectId && !s.project_id && (
                       <Button variant="outline" size="sm" onClick={() => setAssignModal({ open: true, sprintId: s.id })} className="text-blue-600 border-blue-200 hover:bg-blue-50 dark:hover:bg-blue-900/30">
                         <FolderInput className="h-4 w-4 mr-2" /> Assign to Project
                       </Button>

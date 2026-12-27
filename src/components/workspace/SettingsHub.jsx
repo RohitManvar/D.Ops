@@ -84,18 +84,12 @@ export default function SettingsHub() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f6f3] dark:bg-slate-900 text-slate-900 dark:text-slate-100 p-8 transition-colors duration-300">
+    <div className="min-h-screen bg-background text-slate-900 dark:text-slate-100 p-4 md:p-8 transition-colors duration-300">
       <div className="max-w-3xl mx-auto">
         <div className="mb-8">
-          <Link to="/">
-            <Button variant="ghost" className="mb-4">
-              <ArrowLeft className="h-4 w-4 mr-2" /> Back to Dashboard
-            </Button>
-          </Link>
-          <h1 className="text-3xl font-bold flex items-center gap-3">
-            Settings & Integrations
+          <h1 className="text-2xl font-semibold flex items-center gap-3">
+            Settings
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-2">Manage your preferences, connections, and profile.</p>
         </div>
 
         <motion.div variants={containerVariants} initial="hidden" animate="show" className="space-y-6">
@@ -105,9 +99,6 @@ export default function SettingsHub() {
             <Card className="rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/50 backdrop-blur-xl">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <div className="h-8 w-8 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
-                    <Code className="h-4 w-4" />
-                  </div>
                   GitHub Integration
                 </CardTitle>
                 <CardDescription>Connect your GitHub account to view PRs and Commits on the dashboard.</CardDescription>
@@ -125,7 +116,7 @@ export default function SettingsHub() {
                     />
                     <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
                       <ShieldCheck className="h-3 w-3" />
-                      Stored locally in your browser. Never sent to our servers.
+                      Stored locally in your browser. Only sent to GitHub.
                     </p>
                   </div>
                 </div>
@@ -138,9 +129,6 @@ export default function SettingsHub() {
             <Card className="rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/50 backdrop-blur-xl">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <div className="h-8 w-8 rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400 flex items-center justify-center">
-                    <User className="h-4 w-4" />
-                  </div>
                   Profile Information
                 </CardTitle>
               </CardHeader>
@@ -171,9 +159,6 @@ export default function SettingsHub() {
             <Card className="rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/50 backdrop-blur-xl">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <div className="h-8 w-8 rounded-lg bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400 flex items-center justify-center">
-                    <Palette className="h-4 w-4" />
-                  </div>
                   Appearance
                 </CardTitle>
               </CardHeader>
@@ -193,7 +178,7 @@ export default function SettingsHub() {
 
           {/* Save Action */}
           <motion.div variants={itemVariants} className="flex justify-end pt-4">
-            <Button onClick={handleSave} disabled={loading} className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/25 px-8">
+            <Button onClick={handleSave} disabled={loading} className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white  px-8">
               {loading ? (
                 <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full mr-2" />
               ) : (

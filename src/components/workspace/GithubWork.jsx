@@ -5,9 +5,11 @@ import { Code, ArrowLeft, Key, ExternalLink, GitPullRequest, MessageSquare, GitC
 import { containerVariants, itemVariants } from '@/lib/animations';
 import GlassCard from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
 import { supabase } from '@/lib/supabaseClient';
 
 export default function GithubWork() {
+  const { addToast } = useToast();
   const navigate = useNavigate();
   
   const [token, setToken] = useState(() => localStorage.getItem('github_pat') || '');
@@ -57,7 +59,7 @@ export default function GithubWork() {
     });
     if (error) {
       console.error(error);
-      alert("Failed to connect GitHub: " + error.message);
+      addToast(`Couldn’t connect GitHub. ${error.message}`, "error", 5000);
     }
   };
 
@@ -120,22 +122,14 @@ export default function GithubWork() {
   }, [isConnected, token, username]);
 
   return (
-    <div className="min-h-screen bg-transparent p-8 md:p-12">
+    <div className="min-h-screen bg-transparent p-4 md:p-8">
       <div className="mx-auto max-w-6xl space-y-8">
         
         {/* Header */}
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}>
-            <button
-              onClick={() => navigate(-1)}
-              className="mb-4 flex items-center text-sm font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 transition-colors"
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back
-            </button>
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-3">
-              <Code className="h-8 w-8 text-slate-700 dark:text-slate-300" />
-              GitHub Work
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-3">
+              GitHub
             </h1>
             <p className="mt-1 text-slate-500 dark:text-slate-400">
               Track pull requests, commits, and code reviews.
@@ -158,14 +152,14 @@ export default function GithubWork() {
                 <div className="p-4 bg-slate-100 dark:bg-slate-800 rounded-full mb-4">
                   <Code className="h-8 w-8 text-slate-700 dark:text-slate-300" />
                 </div>
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-2">Connect with GitHub</h2>
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-2">Bring in your GitHub work</h2>
                 <p className="text-slate-500 dark:text-slate-400">
-                  Securely link your GitHub account to D.Ops using Supabase OAuth. We will never store your password.
+                  See your open pull requests, reviews waiting on you and recent commits, and pull the day’s work into your notes.
                 </p>
               </div>
 
               <Button onClick={handleOAuthConnect} className="w-full bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200 py-6 rounded-xl text-md">
-                <Code className="mr-2 h-5 w-5" /> Connect via GitHub OAuth
+                <Code className="mr-2 h-5 w-5" /> Connect GitHub
               </Button>
             </GlassCard>
           </motion.div>
@@ -180,7 +174,7 @@ export default function GithubWork() {
             <div className="space-y-8">
               {/* Open PRs */}
               <motion.div variants={itemVariants} className="h-full">
-                <GlassCard className="border border-white/40 dark:border-white/10 p-8 rounded-3xl h-full flex flex-col">
+                <GlassCard className="border border-border p-8 rounded-3xl h-full flex flex-col">
                   <h2 className="text-xl font-medium flex items-center gap-3 mb-6 text-slate-900 dark:text-slate-100 tracking-tight">
                     <div className="h-10 w-10 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                       <GitPullRequest className="h-5 w-5 text-slate-600 dark:text-slate-300 stroke-[1.5]" />
@@ -188,9 +182,9 @@ export default function GithubWork() {
                     My Open PRs
                   </h2>
                   {loading ? (
-                    <p className="text-slate-500 font-light">Loading...</p>
+                    <p className="text-slate-500 ">Loading...</p>
                   ) : openPRs.length === 0 ? (
-                    <p className="text-slate-500 text-sm font-light">No open pull requests.</p>
+                    <p className="text-slate-500 text-sm ">No open pull requests.</p>
                   ) : (
                     <div className="space-y-2">
                       {openPRs.map(pr => (
@@ -198,7 +192,7 @@ export default function GithubWork() {
                           <div className="flex justify-between items-center gap-4">
                             <div>
                               <p className="text-sm font-medium text-slate-900 dark:text-slate-100 mb-0.5">{pr.title}</p>
-                              <p className="text-xs text-slate-500 font-light">{pr.repository_url.split('/').slice(-2).join('/')} #{pr.number}</p>
+                              <p className="text-xs text-slate-500 ">{pr.repository_url.split('/').slice(-2).join('/')} #{pr.number}</p>
                             </div>
                             <div className="h-8 w-8 rounded-full border border-slate-200 dark:border-slate-700 flex shrink-0 items-center justify-center text-slate-400 group-hover:bg-slate-900 group-hover:text-white dark:group-hover:bg-white dark:group-hover:text-slate-900 group-hover:border-transparent transition-all duration-300 opacity-0 group-hover:opacity-100 -translate-x-2 group-hover:translate-x-0">
                               <ExternalLink className="h-3.5 w-3.5" />
@@ -213,7 +207,7 @@ export default function GithubWork() {
 
               {/* Review Requests */}
               <motion.div variants={itemVariants} className="h-full">
-                <GlassCard className="border border-white/40 dark:border-white/10 p-8 rounded-3xl h-full flex flex-col">
+                <GlassCard className="border border-border p-8 rounded-3xl h-full flex flex-col">
                   <h2 className="text-xl font-medium flex items-center gap-3 mb-6 text-slate-900 dark:text-slate-100 tracking-tight">
                     <div className="h-10 w-10 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                       <MessageSquare className="h-5 w-5 text-slate-600 dark:text-slate-300 stroke-[1.5]" />
@@ -221,9 +215,9 @@ export default function GithubWork() {
                     Review Requests
                   </h2>
                   {loading ? (
-                    <p className="text-slate-500 font-light">Loading...</p>
+                    <p className="text-slate-500 ">Loading...</p>
                   ) : reviewRequests.length === 0 ? (
-                    <p className="text-slate-500 text-sm font-light">No pending reviews.</p>
+                    <p className="text-slate-500 text-sm ">No pending reviews.</p>
                   ) : (
                     <div className="space-y-2">
                       {reviewRequests.map(pr => (
@@ -231,7 +225,7 @@ export default function GithubWork() {
                           <div className="flex justify-between items-center gap-4">
                             <div>
                               <p className="text-sm font-medium text-slate-900 dark:text-slate-100 mb-0.5">{pr.title}</p>
-                              <p className="text-xs text-slate-500 font-light">From: {pr.user.login} • {pr.repository_url.split('/').slice(-2).join('/')}</p>
+                              <p className="text-xs text-slate-500 ">From: {pr.user.login} • {pr.repository_url.split('/').slice(-2).join('/')}</p>
                             </div>
                             <div className="h-8 w-8 rounded-full border border-slate-200 dark:border-slate-700 flex shrink-0 items-center justify-center text-slate-400 group-hover:bg-slate-900 group-hover:text-white dark:group-hover:bg-white dark:group-hover:text-slate-900 group-hover:border-transparent transition-all duration-300 opacity-0 group-hover:opacity-100 -translate-x-2 group-hover:translate-x-0">
                               <ExternalLink className="h-3.5 w-3.5" />
@@ -247,7 +241,7 @@ export default function GithubWork() {
 
             {/* Recent Commits */}
             <motion.div variants={itemVariants} className="h-full">
-              <GlassCard className="border border-white/40 dark:border-white/10 p-8 rounded-3xl h-full flex flex-col">
+              <GlassCard className="border border-border p-8 rounded-3xl h-full flex flex-col">
                 <h2 className="text-xl font-medium flex items-center gap-3 mb-6 text-slate-900 dark:text-slate-100 tracking-tight">
                   <div className="h-10 w-10 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                     <GitCommit className="h-5 w-5 text-slate-600 dark:text-slate-300 stroke-[1.5]" />
@@ -255,9 +249,9 @@ export default function GithubWork() {
                   Recent Activity
                 </h2>
                 {loading ? (
-                  <p className="text-slate-500 font-light">Loading...</p>
+                  <p className="text-slate-500 ">Loading...</p>
                 ) : recentCommits.length === 0 ? (
-                  <p className="text-slate-500 text-sm font-light">No recent activity found.</p>
+                  <p className="text-slate-500 text-sm ">No recent activity found.</p>
                 ) : (
                   <div className="space-y-2">
                     {recentCommits.map(commit => (
@@ -268,7 +262,7 @@ export default function GithubWork() {
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium text-slate-900 dark:text-slate-200 truncate">{commit.commit.message.split('\n')[0]}</p>
                           <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-xs text-slate-500 font-light">{commit.repository.full_name}</span>
+                            <span className="text-xs text-slate-500 ">{commit.repository.full_name}</span>
                             <span className="text-[10px] text-slate-400 px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded font-medium">
                               {new Date(commit.commit.author.date).toLocaleDateString()}
                             </span>
@@ -283,7 +277,7 @@ export default function GithubWork() {
 
             {/* Recent Workflow Runs */}
             <motion.div variants={itemVariants} className="h-full lg:col-span-2">
-              <GlassCard className="border border-white/40 dark:border-white/10 p-8 rounded-3xl h-full flex flex-col">
+              <GlassCard className="border border-border p-8 rounded-3xl h-full flex flex-col">
                 <h2 className="text-xl font-medium flex items-center gap-3 mb-6 text-slate-900 dark:text-slate-100 tracking-tight">
                   <div className="h-10 w-10 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                     <Activity className="h-5 w-5 text-slate-600 dark:text-slate-300 stroke-[1.5]" />
@@ -291,9 +285,9 @@ export default function GithubWork() {
                   Recent Actions Builds
                 </h2>
                 {loading ? (
-                  <p className="text-slate-500 font-light">Loading...</p>
+                  <p className="text-slate-500 ">Loading...</p>
                 ) : workflowRuns.length === 0 ? (
-                  <p className="text-slate-500 text-sm font-light">No recent workflow runs found.</p>
+                  <p className="text-slate-500 text-sm ">No recent workflow runs found.</p>
                 ) : (
                   <div className="space-y-3 grid grid-cols-1 md:grid-cols-2 gap-6">
                     {workflowRuns.map(run => (
@@ -301,7 +295,7 @@ export default function GithubWork() {
                         <div className="flex justify-between items-center gap-4">
                           <div>
                             <p className="text-sm font-medium text-slate-900 dark:text-slate-100 mb-1">{run.name}</p>
-                            <p className="text-xs text-slate-500 font-light">{run.repository.full_name} • {run.head_branch}</p>
+                            <p className="text-xs text-slate-500 ">{run.repository.full_name} • {run.head_branch}</p>
                           </div>
                           <span className={`px-2.5 py-1 text-[10px] uppercase font-semibold rounded-full ${
                             run.conclusion === 'success' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' :

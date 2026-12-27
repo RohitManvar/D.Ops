@@ -1,15 +1,18 @@
 import { createClient } from '@supabase/supabase-js'
 
-const supabase = createClient(
-  'https://ivbkqbeyimxhphiytmxj.supabase.co',
-  'sb_publishable_zKPAxH9DOvilDeL7CaJVfg_tkNAGlM1'
-)
+const { VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, DOPS_EMAIL, DOPS_PASSWORD } = process.env
+if (!VITE_SUPABASE_URL || !VITE_SUPABASE_ANON_KEY || !DOPS_EMAIL || !DOPS_PASSWORD) {
+  console.error('Set VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, DOPS_EMAIL and DOPS_PASSWORD (e.g. node --env-file=.env <script>)')
+  process.exit(1)
+}
+
+const supabase = createClient(VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY)
 
 async function migrate() {
   console.log('🔐 Signing in...')
   const { error: authError } = await supabase.auth.signInWithPassword({
-    email: 'rohitmanvar123@gmail.com',
-    password: '#Rohit120',
+    email: DOPS_EMAIL,
+    password: DOPS_PASSWORD,
   })
   if (authError) { console.error('Auth failed:', authError.message); process.exit(1) }
   console.log('✅ Signed in')

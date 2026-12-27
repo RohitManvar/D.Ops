@@ -1,4 +1,8 @@
-# D.Ops Daily Notes & Operations
+# D.Ops
+
+**[Try the live demo](https://d-ops.vercel.app)**: sample projects, no sign-up. Changes stay in your browser tab.
+
+![D.Ops home](public/shots/home-light.webp)
 
 A powerful, fast, and feature-rich Daily Operations Workspace built with React 19, Vite, Tailwind CSS, and Supabase. 
 
@@ -6,7 +10,8 @@ D.Ops is designed to help you track daily summaries, plan projects with advanced
 
 ## 🚀 Features
 
-- **Authentication & Security:** Fully protected routing with Supabase authentication.
+- **Demo mode:** The whole app runs on sample data in the browser (`src/lib/demo`), with no backend.
+- **Authentication:** Protected routing with Supabase authentication.
 - **Project Hub & Sprint Planning:** Manage multiple projects, categorize by studio, log sprints, and oversee deliverables.
 - **Interactive Gantt Chart:** Advanced drag-and-drop timeline planning. 
   - **Double-Click Edit:** Instantly edit task details or category names inline.
@@ -43,7 +48,7 @@ The application follows a modular, feature-centric architecture built on React:
 
 - **Frontend:** React 19, Vite
 - **Styling:** Tailwind CSS, Framer Motion (for micro-animations), Lucide React (for icons)
-- **Editors:** TipTap (Rich Text), `@uiw/react-md-editor` (Markdown)
+- **Editors:** TipTap (Rich Text)
 - **Charts:** Recharts
 - **Backend/Auth:** Supabase
 - **PDF Generation:** `html2pdf.js`
@@ -71,6 +76,13 @@ The application follows a modular, feature-centric architecture built on React:
    ```bash
    npm run build
    ```
+
+5. **Run the Tests**
+   ```bash
+   npm test
+   ```
+
+Without a `.env` file the app still starts, and only the demo is available.
 
 ## 📝 License
 

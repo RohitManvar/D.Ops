@@ -10,7 +10,6 @@ import {
   TrendingUp, Lock, LogOut, Edit2, Check,
 } from "lucide-react";
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
 
 const AVATAR_COLORS = [
   "bg-blue-500", "bg-purple-500", "bg-pink-500", "bg-green-500",
@@ -110,7 +109,7 @@ export default function ProfilePanel({ open, onClose, notes }) {
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 30, stiffness: 300 }}
-            className="fixed right-0 top-0 z-50 h-full w-full max-w-sm bg-white/70 dark:bg-slate-900/70 backdrop-blur-3xl border-l border-white/40 dark:border-white/10 shadow-[20px_0_60px_-15px_rgba(0,0,0,0.3)] overflow-y-auto"
+            className="fixed right-0 top-0 z-50 h-full w-full max-w-sm bg-white/70 dark:bg-slate-900/70 backdrop-blur-3xl border-l border-border shadow-[20px_0_60px_-15px_rgba(0,0,0,0.3)] overflow-y-auto"
           >
             {/* Header */}
             <div className="sticky top-0 z-10 flex items-center justify-between px-8 py-6">
@@ -128,7 +127,7 @@ export default function ProfilePanel({ open, onClose, notes }) {
             <div className="px-8 pb-8 space-y-8">
               {/* Avatar + Name */}
               <div className="flex flex-col items-center gap-4 text-center mt-2">
-                <div className={`h-24 w-24 rounded-3xl ${user?.user_metadata?.avatar_url ? 'bg-transparent' : bgColor} flex items-center justify-center text-white text-3xl font-bold shadow-lg border-[3px] border-white/40 dark:border-white/10 select-none overflow-hidden`}>
+                <div className={`h-24 w-24 rounded-3xl ${user?.user_metadata?.avatar_url ? 'bg-transparent' : bgColor} flex items-center justify-center text-white text-3xl font-bold shadow-lg border-[3px] border-border select-none overflow-hidden`}>
                   {user?.user_metadata?.avatar_url ? (
                     <img src={user.user_metadata.avatar_url} alt={displayName} className="h-full w-full object-cover" />
                   ) : (
@@ -163,11 +162,11 @@ export default function ProfilePanel({ open, onClose, notes }) {
                 )}
 
                 <div className="space-y-1 mt-1">
-                  <div className="flex items-center justify-center gap-2 text-sm text-slate-500 dark:text-slate-400 font-light">
+                  <div className="flex items-center justify-center gap-2 text-sm text-slate-500 dark:text-slate-400 ">
                     <Mail className="h-3.5 w-3.5" />
                     <span>{email}</span>
                   </div>
-                  <div className="flex items-center justify-center gap-2 text-xs text-slate-400 dark:text-slate-500 font-light">
+                  <div className="flex items-center justify-center gap-2 text-xs text-slate-400 dark:text-slate-500 ">
                     <Calendar className="h-3.5 w-3.5" />
                     <span>Joined {joinedDate}</span>
                   </div>
