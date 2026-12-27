@@ -18,7 +18,6 @@ import { Table } from '@tiptap/extension-table';
 import { TableRow } from '@tiptap/extension-table-row';
 import { TableHeader } from '@tiptap/extension-table-header';
 import { TableCell } from '@tiptap/extension-table-cell';
-import html2pdf from 'html2pdf.js';
 import TurndownService from 'turndown';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthProvider';
@@ -373,6 +372,8 @@ export default function WordEditor() {
   const [shareModalOpen, setShareModalOpen] = useState(false);
 
   const editor = useEditor({
+    // Keeps toolbar states and the word count current
+    shouldRerenderOnTransaction: true,
     extensions: [
       StarterKit,
       Underline,
@@ -502,7 +503,8 @@ export default function WordEditor() {
     setShareModalOpen(true);
   };
 
-  const exportToPDF = () => {
+  const exportToPDF = async () => {
+    const { default: html2pdf } = await import('html2pdf.js');
     const element = document.querySelector('.ProseMirror');
     const opt = {
       margin:       0.5,
@@ -531,17 +533,17 @@ export default function WordEditor() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f7f6f3] dark:bg-slate-900 flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="animate-spin h-8 w-8 border-2 border-blue-500 border-t-transparent rounded-full" />
       </div>
     );
   }
 
   return (
-    <div className="h-screen bg-[#f7f6f3] dark:bg-[#0f172a] flex flex-col overflow-hidden">
+    <div className="h-[calc(100dvh-3.5rem)] bg-background flex flex-col overflow-hidden">
       {/* Top Navbar */}
       <div className="h-14 shrink-0 bg-white/80 backdrop-blur-md dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between px-4 print:hidden shadow-sm z-20">
-        <div className="flex items-center gap-4 flex-1">
+        <div className="flex min-w-0 flex-1 items-center gap-1 md:gap-4">
           <Link to={projectId ? `/project/${projectId}/documents` : "/documents"}>
             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">
               <ArrowLeft className="h-4 w-4" />
@@ -555,17 +557,17 @@ export default function WordEditor() {
           />
         </div>
         
-        <div className="flex items-center gap-3 relative">
+        <div className="flex shrink-0 items-center gap-2 relative md:gap-3">
           <span className="hidden md:inline-block text-xs text-slate-400">
             {editor ? `${editor.storage.characterCount.words()} words` : ''}
           </span>
           <div className="w-px h-4 bg-slate-300 dark:bg-slate-600 hidden md:block" />
-          <span className="text-xs text-slate-400">
+          <span className="hidden text-xs text-slate-400 sm:inline">
             {saving ? 'Saving...' : lastSaved ? `Saved ${lastSaved.toLocaleTimeString()}` : ''}
           </span>
           
-          <Button variant="outline" size="sm" onClick={handleShare} className="h-8 gap-1.5 rounded-lg bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800 shadow-sm ml-2">
-            <Share2 className="h-3.5 w-3.5" /> Share
+          <Button variant="outline" size="sm" onClick={handleShare} className="h-8 gap-1.5 rounded-lg ">
+            <Share2 className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Share</span>
           </Button>
 
           <div className="relative">

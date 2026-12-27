@@ -1,9 +1,12 @@
 import { createClient } from '@supabase/supabase-js'
 
-const supabase = createClient(
-  'https://ivbkqbeyimxhphiytmxj.supabase.co',
-  'sb_publishable_zKPAxH9DOvilDeL7CaJVfg_tkNAGlM1'
-)
+const { VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, DOPS_EMAIL, DOPS_PASSWORD } = process.env
+if (!VITE_SUPABASE_URL || !VITE_SUPABASE_ANON_KEY || !DOPS_EMAIL || !DOPS_PASSWORD) {
+  console.error('Set VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, DOPS_EMAIL and DOPS_PASSWORD (e.g. node --env-file=.env <script>)')
+  process.exit(1)
+}
+
+const supabase = createClient(VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY)
 
 const notes = [
   {
@@ -204,8 +207,8 @@ function buildWhatsappMessage(note) {
 async function seed() {
   console.log('🔐 Signing in...')
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: 'rohitmanvar123@gmail.com',
-    password: '#Rohit120',
+    email: DOPS_EMAIL,
+    password: DOPS_PASSWORD,
   })
   if (error) {
     console.error('❌ Sign in failed:', error.message)

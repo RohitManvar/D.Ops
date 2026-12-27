@@ -3,6 +3,9 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Loader2, Calendar, Check, X, Plus, Trash2, Layers, Edit2, GripVertical, Star, FileText } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { PLAN_STATUSES, toPlanStatus } from '@/lib/taskStatus';
+import { formatShort } from '@/lib/date';
+import { storageKey } from '@/lib/demo/mode';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthProvider';
 import { useToast } from '@/components/ui/toast';
@@ -18,7 +21,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
-const STATUS_OPTIONS = ['Pending', 'Ongoing', 'Progress', 'Paused', 'Completed'];
+const STATUS_OPTIONS = PLAN_STATUSES;
 
 const STATUS_COLORS = {
   'Pending': 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
@@ -92,6 +95,8 @@ function SortableTask({ task, onContextMenu, children }) {
 
 export default function WholeSprintTimeline() {
   const { projectId } = useParams();
+  // Phases belong to a project, so one project's phases don't show up in another
+  const phasesKey = storageKey(`customPhases:${projectId || 'all'}`);
   const { user } = useAuth();
   const { addToast } = useToast();
 
@@ -103,7 +108,7 @@ export default function WholeSprintTimeline() {
   const [newTaskTitles, setNewTaskTitles] = useState({});
   
   const [customPhases, setCustomPhases] = useState(() => {
-    const saved = localStorage.getItem('customPhases');
+    const saved = localStorage.getItem(phasesKey) || localStorage.getItem(storageKey('customPhases'));
     const parsed = saved ? JSON.parse(saved) : [];
     return parsed.length > 0 ? parsed : ['General'];
   });
@@ -177,7 +182,7 @@ export default function WholeSprintTimeline() {
   );
 
   useEffect(() => {
-    localStorage.setItem('customPhases', JSON.stringify(customPhases));
+    localStorage.setItem(phasesKey, JSON.stringify(customPhases));
   }, [customPhases]);
 
   useEffect(() => {
@@ -386,7 +391,7 @@ export default function WholeSprintTimeline() {
     setEditingTaskId(task.id);
     setEditForm({
       title: task.title,
-      status: task.status || 'Pending',
+      status: toPlanStatus(task.status),
       progress: task.progress || '0%',
       start_date: task.start_date || '',
       end_date: task.end_date || ''
@@ -483,15 +488,14 @@ export default function WholeSprintTimeline() {
 
   const formatDateLabel = (dateStr) => {
     if (!dateStr) return "-";
-    const d = new Date(dateStr);
-    if (isNaN(d)) return "-";
-    return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+    return formatShort(dateStr);
   };
 
-  const allPhases = customPhases;
+  // "General" is only a fallback, so hide it while it's empty and other phases exist
+  const allPhases = customPhases.filter(p => p !== 'General' || customPhases.length === 1 || tasks.some(t => (t.phase || 'General') === 'General'));
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center bg-[#f7f6f3] dark:bg-slate-900"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div>;
+    return <div className="min-h-screen flex items-center justify-center bg-background"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div>;
   }
 
   const dropAnimation = {
@@ -499,20 +503,14 @@ export default function WholeSprintTimeline() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f6f3] text-slate-900 dark:bg-slate-900 dark:text-slate-100 pb-12 font-sans transition-colors duration-300">
+    <div className="min-h-screen bg-background text-slate-900 dark:bg-slate-900 dark:text-slate-100 pb-12 font-sans transition-colors duration-300">
       <div className="max-w-6xl mx-auto px-4 md:px-8">
         <div className="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4 pt-8">
           <div>
-            <Link to={projectId ? `/project/${projectId}` : "/"}>
-              <Button variant="ghost" size="sm" className="mb-4 -ml-2 text-slate-500 hover:text-slate-900 dark:hover:text-white">
-                <ArrowLeft className="h-4 w-4 mr-2" /> Back to Dashboard
-              </Button>
-            </Link>
-            <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-3">
-              <Calendar className="w-8 h-8 text-blue-500" />
-              Product Plan
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Product plan
             </h1>
-            <p className="text-slate-500 dark:text-slate-400 mt-2 font-medium">Manage tasks grouped by phases, timelines, and execution progress in one view.</p>
+            <p className="text-slate-500 dark:text-slate-400 mt-1">Drag to reorder. Double-click a task to edit it, right-click to star it or add a note.</p>
           </div>
         </div>
 
@@ -520,13 +518,14 @@ export default function WholeSprintTimeline() {
           variants={containerVariants} 
           initial="hidden" 
           animate="show"
-          className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl rounded-2xl overflow-hidden flex flex-col"
+          className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl overflow-x-auto flex flex-col"
         >
+          <div className="min-w-[760px]">
           {/* Header Row */}
-          <div className="h-[60px] flex items-end px-6 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 sticky top-0 shadow-sm z-40 pb-3 font-bold text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+          <div className="h-[60px] flex items-end px-6 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 sticky top-0 shadow-sm z-40 pb-3 font-medium text-xs text-slate-500 dark:text-slate-400">
             <div className="w-[35%] pl-7">Task</div>
-            <div className="w-[15%] text-center">Status (STS)</div>
-            <div className="w-[20%] text-center">Timeline & % (DT / %)</div>
+            <div className="w-[15%] text-center">Status</div>
+            <div className="w-[20%] text-center">Dates</div>
             <div className="w-[25%] pl-4">Progress</div>
             <div className="w-[5%] text-center"></div>
           </div>
@@ -606,8 +605,8 @@ export default function WholeSprintTimeline() {
                                     
                                     <div className="w-[15%] flex justify-center">
                                       <select 
-                                        className={`text-xs px-3 py-1 rounded-full font-semibold outline-none appearance-none cursor-pointer border border-transparent hover:border-slate-300 dark:hover:border-slate-600 text-center shadow-sm ${STATUS_COLORS[task.status] || STATUS_COLORS['Pending']}`}
-                                        value={task.status || 'Pending'}
+                                        className={`text-xs px-3 py-1 rounded-full font-semibold outline-none appearance-none cursor-pointer border border-transparent hover:border-slate-300 dark:hover:border-slate-600 text-center shadow-sm ${STATUS_COLORS[toPlanStatus(task.status)]}`}
+                                        value={toPlanStatus(task.status)}
                                         onChange={(e) => updateTaskDirectly(task.id, { status: e.target.value })}
                                         onClick={(e) => e.stopPropagation()}
                                       >
@@ -619,15 +618,12 @@ export default function WholeSprintTimeline() {
                                       <div className="text-xs font-medium text-slate-600 dark:text-slate-300">
                                         {hasTimeline ? `${formatDateLabel(task.start_date)} - ${formatDateLabel(task.end_date)}` : <span className="text-slate-400 italic">No dates</span>}
                                       </div>
-                                      <div className="text-[11px] font-mono font-bold text-blue-600 dark:text-blue-400 mt-0.5">
-                                        {progStr}
-                                      </div>
                                     </div>
 
                                     <div className="w-[25%] pr-4 flex items-center">
-                                        <div className="w-full h-8 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg overflow-hidden relative shadow-inner">
+                                        <div className="w-full h-5 bg-slate-100 dark:bg-slate-800 rounded-md overflow-hidden relative">
                                           <div 
-                                            className={`h-full transition-all duration-700 ease-out flex items-center justify-end pr-2 ${parseInt(progStr) === 100 ? 'bg-emerald-500' : 'bg-blue-500'} relative`}
+                                            className={`h-full transition-all duration-700 ease-out flex items-center justify-end pr-2 ${parseInt(progStr) === 100 ? 'bg-emerald-600' : 'bg-blue-500'} relative`}
                                             style={{ width: progStr }}
                                           >
                                             {parseInt(progStr) >= 15 && (
@@ -721,6 +717,7 @@ export default function WholeSprintTimeline() {
               )}
             </div>
             
+          </div>
           </div>
         </motion.div>
       </div>

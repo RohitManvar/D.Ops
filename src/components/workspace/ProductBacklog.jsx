@@ -141,17 +141,12 @@ export default function ProductBacklog() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f6f3] dark:bg-slate-900 p-4 md:p-8">
+    <div className="min-h-screen bg-background p-4 md:p-8">
       <div className="max-w-4xl mx-auto">
         <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <Link to={projectId ? `/project/${projectId}` : "/"}>
-              <Button variant="ghost" className="mb-4 -ml-4">
-                <ArrowLeft className="h-4 w-4 mr-2" /> Back to {projectId ? 'Project' : 'Dashboard'}
-              </Button>
-            </Link>
-            <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-3">
-              {projectId ? 'Project Backlog' : 'Global Product Backlog'}
+            <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-3">
+              {projectId ? 'Project backlog' : 'Backlog'}
               {shareStatus && (
                 <div title={`Latest Share: ${shareStatus.status}`} className="flex items-center gap-1 text-sm font-normal text-slate-500 bg-white dark:bg-slate-800 px-3 py-1 rounded-full shadow-sm border border-slate-100 dark:border-slate-700">
                   <span className="text-[10px]">Shared {new Date(shareStatus.created_at).toLocaleDateString()}</span>
@@ -159,7 +154,7 @@ export default function ProductBacklog() {
                 </div>
               )}
             </h1>
-            <p className="text-slate-500 dark:text-slate-400 mt-2">Manage your master list of features and prioritize tasks.</p>
+            <p className="text-slate-500 dark:text-slate-400 mt-2">Everything you might build, newest first.</p>
           </div>
           <Button onClick={() => setIsModalOpen(true)} className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white self-start md:self-auto shadow-md">
             <Plus className="h-4 w-4 mr-2" /> Create Feature
@@ -180,7 +175,7 @@ export default function ProductBacklog() {
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="fixed left-1/2 top-1/2 z-50 w-[95%] max-w-2xl -translate-x-1/2 -translate-y-1/2 rounded-[24px] border border-slate-200 bg-white p-6 md:p-8 shadow-xl dark:border-slate-800 dark:bg-slate-900"
+              className="fixed left-1/2 top-1/2 z-50 w-[95%] max-w-2xl -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-slate-200 bg-white p-6 md:p-8 shadow-xl dark:border-slate-800 dark:bg-slate-900"
             >
               <h2 className="text-xl font-bold mb-6 text-slate-900 dark:text-white">
                 {editingFeatureId ? 'Edit Feature' : 'Create New Feature'}
@@ -246,16 +241,16 @@ export default function ProductBacklog() {
                   <div>
                     <h3 className="font-semibold text-lg text-slate-900 dark:text-slate-100 flex items-center gap-3">
                       {f.title}
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                      <span className={`text-xs font-sans font-medium px-2 py-0.5 rounded-full ${
                         f.priority === 'High' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' :
                         f.priority === 'Medium' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' :
-                        'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
+                        'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                       }`}>
                         {f.priority}
                       </span>
                     </h3>
                     {f.description && <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 whitespace-pre-wrap">{f.description}</p>}
-                    {f.estimation && <p className="text-slate-400 text-xs mt-2 font-mono">Estimate: {f.estimation}</p>}
+                    {f.estimation && <p className="text-muted-foreground text-xs mt-2">Estimate: {f.estimation}</p>}
                   </div>
                   <div className="flex gap-1 items-center">
                     <Button variant="ghost" size="icon" onClick={() => {

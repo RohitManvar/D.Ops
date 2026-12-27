@@ -17,10 +17,9 @@ import { Table } from '@tiptap/extension-table';
 import { TableRow } from '@tiptap/extension-table-row';
 import { TableHeader } from '@tiptap/extension-table-header';
 import { TableCell } from '@tiptap/extension-table-cell';
-import { AlertCircle, FileText, Printer, Download, Save, Send } from "lucide-react";
+import { AlertCircle, FileText, Printer, Download, Save, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
-import html2pdf from 'html2pdf.js';
 
 const FontSize = Extension.create({
   name: 'fontSize',
@@ -76,7 +75,6 @@ export default function PublicDocumentPage() {
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [reviewerFeedback, setReviewerFeedback] = useState("");
-  const [feedbackSent, setFeedbackSent] = useState(false);
 
   const editor = useEditor({
     extensions: [
@@ -172,13 +170,21 @@ export default function PublicDocumentPage() {
     }
   };
 
-  const submitFeedback = () => {
+  // There is nowhere to store feedback yet, so hand it to the reviewer to send themselves
+  const copyFeedback = async () => {
     if (!reviewerFeedback.trim()) return;
-    setFeedbackSent(true);
-    addToast("Feedback submitted to document owner!", "success");
+    try {
+      await navigator.clipboard.writeText(`Feedback on "${docData.title || 'Untitled document'}"
+
+${reviewerFeedback.trim()}`);
+      addToast("Feedback copied. Paste it into a message to the owner.", "copied", 5000);
+    } catch {
+      addToast("Couldn’t copy. Select the text and copy it by hand.", "error", 5000);
+    }
   };
 
-  const exportToPDF = () => {
+  const exportToPDF = async () => {
+    const { default: html2pdf } = await import('html2pdf.js');
     const element = document.querySelector('.ProseMirror');
     const opt = {
       margin:       0.5,
@@ -192,7 +198,7 @@ export default function PublicDocumentPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f7f6f3] dark:bg-slate-900 flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin h-6 w-6 border-2 border-slate-900 dark:border-slate-100 border-t-transparent rounded-full mx-auto" />
         </div>
@@ -202,7 +208,7 @@ export default function PublicDocumentPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-[#f7f6f3] dark:bg-slate-900 flex items-center justify-center px-4">
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
         <div className="text-center max-w-sm">
           <AlertCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
           <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-200 mb-2">Document Not Found</h1>
@@ -213,7 +219,7 @@ export default function PublicDocumentPage() {
   }
 
   return (
-    <div className="h-screen bg-[#f7f6f3] dark:bg-[#0f172a] flex flex-col overflow-hidden">
+    <div className="h-screen bg-background flex flex-col overflow-hidden">
       {/* Top Navbar */}
       <div className="h-14 shrink-0 bg-white/80 backdrop-blur-md dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between px-4 print:hidden shadow-sm z-20">
         <div className="flex items-center gap-3">
@@ -253,14 +259,9 @@ export default function PublicDocumentPage() {
             <div className="mt-8 p-6 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm print:hidden">
               <h3 className="font-semibold text-slate-900 dark:text-slate-100 mb-2">Reviewer Feedback</h3>
               <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
-                Leave your comments or suggestions for the document owner.
+                Write your comments here, then copy them into a message to the document’s owner.
               </p>
-              {feedbackSent ? (
-                <div className="p-4 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-xl text-emerald-700 dark:text-emerald-400 text-sm flex items-center gap-2">
-                  <span className="flex-1">Feedback submitted successfully. Thank you!</span>
-                </div>
-              ) : (
-                <div className="space-y-3">
+                              <div className="space-y-3">
                   <textarea
                     value={reviewerFeedback}
                     onChange={(e) => setReviewerFeedback(e.target.value)}
@@ -269,12 +270,12 @@ export default function PublicDocumentPage() {
                     className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
                   />
                   <div className="flex justify-end">
-                    <Button onClick={submitFeedback} className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white">
-                      <Send className="h-4 w-4 mr-2" /> Submit Feedback
+                    <Button onClick={copyFeedback} className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white">
+                      <Copy className="h-4 w-4 mr-2" /> Copy feedback
                     </Button>
                   </div>
                 </div>
-              )}
+
             </div>
           )}
         </div>

@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { todayISO } from "@/lib/date";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -15,7 +16,6 @@ function generateToken() {
   return Array.from(arr, b => b.toString(16).padStart(2, "0")).join("");
 }
 
-function todayISO() { return new Date().toISOString().slice(0, 10); }
 
 export default function DocumentShareModal({ open, onClose, documentId }) {
   const { user } = useAuth();

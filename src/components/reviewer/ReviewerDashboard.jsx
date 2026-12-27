@@ -187,16 +187,11 @@ export default function ReviewerDashboard() {
   })
 
   return (
-    <div className="min-h-screen bg-[#f7f6f3] dark:bg-slate-900 p-4 md:p-8">
+    <div className="min-h-screen bg-background p-4 md:p-8">
       <div className="max-w-7xl mx-auto">
         <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <Link to="/">
-              <Button variant="ghost" className="mb-4 bg-white/50 hover:bg-white">
-                <ArrowLeft className="h-4 w-4 mr-2" /> Back to Hub
-              </Button>
-            </Link>
-            <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Reviewer Dashboard</h1>
+            <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">Reviewer Dashboard</h1>
             <p className="text-slate-600 dark:text-slate-400">Directory of Executors and their shared work.</p>
           </div>
         </div>

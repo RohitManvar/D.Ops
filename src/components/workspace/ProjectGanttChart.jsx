@@ -7,6 +7,7 @@ import { containerVariants, itemVariants } from '@/lib/animations';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthProvider';
 import { useToast } from '@/components/ui/toast';
+import { addDays, parseISODate, todayISO } from '@/lib/date';
 import ConfirmDialog from '@/components/ui/confirm-dialog';
 
 const categoryColors = [
@@ -120,10 +121,10 @@ export default function ProjectGanttChart() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [history, isReadOnly, data]);
 
-  const { minDate, maxDate, totalWeeks, weeks, daysInWeek, dayLetters, actualDurationStr } = useMemo(() => {
+  const { minDate, startLabel, totalWeeks, weeks, daysInWeek, dayLetters, actualDurationStr } = useMemo(() => {
     let minD = new Date();
     if (projectInfo.start_date) {
-      minD = new Date(projectInfo.start_date);
+      minD = parseISODate(projectInfo.start_date);
     }
     let maxD = new Date(minD);
     maxD.setDate(maxD.getDate() + 30); // Default to a month
@@ -132,8 +133,8 @@ export default function ProjectGanttChart() {
     data.forEach(c => {
       c.tasks.forEach(t => {
         if (t.start && t.end) {
-          const s = new Date(t.start);
-          const e = new Date(t.end);
+          const s = parseISODate(t.start);
+          const e = parseISODate(t.end);
           if (!isNaN(s) && !isNaN(e)) {
             if (!hasDates || s < minD) minD = s;
             if (!hasDates || e > maxD) maxD = e;
@@ -146,7 +147,8 @@ export default function ProjectGanttChart() {
     // align minDate to previous Monday
     const startDay = minD.getDay();
     const diff = minD.getDate() - startDay + (startDay === 0 ? -6 : 1);
-    const projectStart = new Date(minD.setDate(diff));
+    const projectStart = new Date(minD);
+    projectStart.setDate(diff);
     projectStart.setHours(0,0,0,0);
 
     // Ensure at least some weeks pad at the end
@@ -160,13 +162,11 @@ export default function ProjectGanttChart() {
     const w = [];
     let curD = new Date(projectStart);
     for (let i = 0; i < tWeeks; i++) {
-      const wd = new Date(curD);
-      wd.setDate(wd.getDate() + 1); // Display the Tuesday as start of week to match original UI logic, or Monday
-      w.push(wd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }));
+      w.push(curD.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
       curD.setDate(curD.getDate() + 7);
     }
 
-    const actualDays = Math.floor((maxD - minD) / (1000 * 60 * 60 * 24)) + 1;
+    const actualDays = Math.round((maxD - minD) / (1000 * 60 * 60 * 24)) + 1;
     let actualDurationStr = "0 Days";
     if (hasDates) {
       const w = Math.floor(actualDays / 7);
@@ -180,7 +180,8 @@ export default function ProjectGanttChart() {
     }
 
     return { 
-      minDate: projectStart, 
+      minDate: projectStart,
+      startLabel: minD.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
       maxDate: endPad, 
       totalWeeks: tWeeks, 
       actualDurationStr,
@@ -192,20 +193,20 @@ export default function ProjectGanttChart() {
 
   const formatDateLabel = (dateStr) => {
     if (!dateStr) return "-";
-    const d = new Date(dateStr);
+    const d = parseISODate(dateStr);
     if (isNaN(d)) return "-";
-    return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' }).replace(' ', '-');
+    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   };
 
   const getBarStyles = (startStr, endStr) => {
     if (!startStr || !endStr) return null;
-    const start = new Date(startStr);
-    const end = new Date(endStr);
+    const start = parseISODate(startStr);
+    const end = parseISODate(endStr);
     if (isNaN(start) || isNaN(end)) return null;
 
     const msPerDay = 1000 * 60 * 60 * 24;
-    const diffStartDays = Math.floor((start - minDate) / msPerDay);
-    const durationDays = Math.floor((end - start) / msPerDay) + 1;
+    const diffStartDays = Math.round((start - minDate) / msPerDay);
+    const durationDays = Math.round((end - start) / msPerDay) + 1;
 
     const totalDays = totalWeeks * daysInWeek;
     const widthPct = (durationDays / totalDays) * 100;
@@ -310,8 +311,8 @@ export default function ProjectGanttChart() {
       id: "t" + Date.now(),
       name: "New Task",
       progress: "0%",
-      start: new Date().toISOString().split('T')[0],
-      end: new Date(Date.now() + 86400000 * 3).toISOString().split('T')[0],
+      start: todayISO(),
+      end: addDays(todayISO(), 3),
     };
     const newData = data.map(c => {
       if (c.id === catId) {
@@ -412,17 +413,12 @@ export default function ProjectGanttChart() {
       <div className="max-w-[1600px] mx-auto">
         <div className="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <Link to={isReadOnly ? `/reviewer?tab=${sourceTab}` : `/project/${projectId}`}>
-              <Button variant="ghost" size="sm" className="mb-4 -ml-2 text-slate-500 hover:text-slate-900 dark:hover:text-white">
-                <ArrowLeft className="h-4 w-4 mr-2" /> {isReadOnly ? "Back to Dashboard" : "Back to Project Hub"}
-              </Button>
-            </Link>
-            <h1 className="text-2xl font-bold text-slate-700 dark:text-slate-200">{projectInfo.name}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{projectInfo.name}</h1>
             <p className="text-slate-500 dark:text-slate-400 font-medium">{projectInfo.company}</p>
           </div>
-          <div className="flex flex-col gap-1 text-sm font-semibold text-slate-600 dark:text-slate-300 text-right">
-            <p>Start: {minDate.toLocaleDateString()}</p>
-            <p>{actualDurationStr} Total</p>
+          <div className="flex flex-col gap-1 text-sm text-muted-foreground md:text-right">
+            <p>From {startLabel}</p>
+            <p>{actualDurationStr}</p>
           </div>
         </div>
 

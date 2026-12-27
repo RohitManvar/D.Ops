@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { storageKey } from "@/lib/demo/mode";
+import { parseISODate, todayISO, toISODate } from "@/lib/date";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -35,9 +37,8 @@ import StatsPanel from "@/components/StatsPanel";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/context/AuthProvider";
 import { addToOfflineQueue, flushOfflineQueue } from "@/lib/offlineSync";
-import { useNotesManager } from "@/hooks/useNotesManager";
+import { buildWhatsappMessage, useNotesManager } from "@/hooks/useNotesManager";
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
 
 const TEMPLATES = [
   {
@@ -110,59 +111,15 @@ const TAG_COLORS = {
   Deployment: "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300",
 };
 
-function createEmptyNote(userId, project = "VSM Automation Tool") {
-  return {
-    id: crypto.randomUUID(),
-    user_id: userId,
-    date: todayISO(),
-    project,
-    summary: "",
-    updates: [
-      { id: crypto.randomUUID(), text: "", done: false },
-      { id: crypto.randomUUID(), text: "", done: false },
-      { id: crypto.randomUUID(), text: "", done: false },
-    ],
-    blockers: "",
-    tomorrow: "",
-    whatsapp_message: "",
-    pinned: false,
-    tags: [],
-  };
-}
-
-function buildWhatsappMessage(note) {
-  const completed = note.updates
-    .filter((u) => u.text.trim())
-    .map((u) => `• ${u.text.trim()}`)
-    .join("\n");
-  const lines = [
-    `Daily Update – ${note.date}`,
-    `Project: ${note.project || "Project"}`,
-    ""
-  ];
-
-  if (note.summary?.trim()) {
-    lines.push(note.summary.trim());
-  }
-  
-  if (completed) {
-    lines.push(completed);
-  }
-
-  if (note.blockers?.trim()) lines.push("", `Blockers: ${note.blockers.trim()}`);
-  if (note.tomorrow?.trim()) lines.push("", `Next: ${note.tomorrow.trim()}`);
-  return lines.join("\n");
-}
-
 function getWeekRange(dateString) {
-  const date = new Date(dateString);
+  const date = parseISODate(dateString);
   const day = date.getDay();
   const diffToMonday = day === 0 ? -6 : 1 - day;
   const monday = new Date(date);
   monday.setDate(date.getDate() + diffToMonday);
   const sunday = new Date(monday);
   sunday.setDate(monday.getDate() + 6);
-  const fmt = (d) => d.toISOString().slice(0, 10);
+  const fmt = toISODate;
   return `${fmt(monday)} to ${fmt(sunday)}`;
 }
 
@@ -226,12 +183,12 @@ function SortableUpdateRow({ item, onCheck, onChange, onRemove }) {
     <div
       ref={setNodeRef}
       style={style}
-      className="flex items-start gap-2 rounded-2xl border border-slate-200 dark:border-slate-600 bg-[#fcfcfb] dark:bg-slate-700/50 p-3"
+      className="group/row flex items-start gap-2"
     >
       <button
         {...attributes}
         {...listeners}
-        className="mt-2 cursor-grab text-slate-300 hover:text-slate-500 dark:text-slate-600 dark:hover:text-slate-400 touch-none"
+        className="mt-2.5 cursor-grab text-slate-300 hover:text-slate-500 dark:text-slate-600 dark:hover:text-slate-400 touch-none"
         tabIndex={-1}
         aria-label="Drag to reorder"
       >
@@ -240,15 +197,15 @@ function SortableUpdateRow({ item, onCheck, onChange, onRemove }) {
       <Checkbox
         checked={item.done}
         onCheckedChange={(checked) => onCheck(item.id, !!checked)}
-        className="mt-2"
+        className="mt-2.5"
       />
       <DebouncedInput
         value={item.text}
         onChange={(val) => onChange(item.id, { text: val })}
-        className={`rounded-2xl flex-1 ${item.done ? "line-through opacity-60" : ""}`}
+        className={`flex-1 border-transparent hover:border-input ${item.done ? "line-through opacity-60" : ""}`}
         placeholder="What did you work on?"
       />
-      <Button variant="ghost" size="icon" onClick={() => onRemove(item.id)}>
+      <Button variant="ghost" size="icon" aria-label="Remove task" className="text-muted-foreground md:opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100" onClick={() => onRemove(item.id)}>
         <Trash2 className="h-4 w-4" />
       </Button>
     </div>
@@ -267,9 +224,9 @@ function ActivityHeatmap({ notes }) {
 
   const days = [];
   for (let i = 34; i >= 0; i--) {
-    const d = new Date(today);
+    const d = parseISODate(today);
     d.setDate(d.getDate() - i);
-    days.push(d.toISOString().slice(0, 10));
+    days.push(toISODate(d));
   }
 
   return (
@@ -455,15 +412,16 @@ export default function DailyNoteApplication() {
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [showStats, setShowStats] = useState(false);
+  const [isImportingGithub, setIsImportingGithub] = useState(false);
   const [customTagInput, setCustomTagInput] = useState("");
 
   // Custom projects — persisted in Supabase metadata + localStorage fallback
   const [customProjects, setCustomProjects] = useState(() => {
     try {
       if (user?.user_metadata?.customProjects) return user.user_metadata.customProjects;
-      return JSON.parse(localStorage.getItem("dops-projects") || '["VSM Automation Tool"]');
+      return JSON.parse(localStorage.getItem(storageKey("dops-projects")) || '["My project"]');
     } catch {
-      return ["VSM Automation Tool"];
+      return ["My project"];
     }
   });
   const [showProjectInput, setShowProjectInput] = useState(false);
@@ -541,20 +499,20 @@ export default function DailyNoteApplication() {
   // Date filtering
   const dateFiltered = useMemo(() => {
     if (dateFilter === "all") return notes;
-    const today = new Date(todayISO());
+    const today = parseISODate(todayISO());
     const dayOfWeek = today.getDay();
     const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
     if (dateFilter === "today") return notes.filter((n) => n.date === todayISO());
     if (dateFilter === "this-week") {
       const monday = new Date(today); monday.setDate(today.getDate() + diffToMonday);
       const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6);
-      return notes.filter((n) => n.date >= monday.toISOString().slice(0, 10) && n.date <= sunday.toISOString().slice(0, 10));
+      return notes.filter((n) => n.date >= toISODate(monday) && n.date <= toISODate(sunday));
     }
     if (dateFilter === "last-week") {
       const thisMonday = new Date(today); thisMonday.setDate(today.getDate() + diffToMonday);
       const lastMonday = new Date(thisMonday); lastMonday.setDate(thisMonday.getDate() - 7);
       const lastSunday = new Date(lastMonday); lastSunday.setDate(lastMonday.getDate() + 6);
-      return notes.filter((n) => n.date >= lastMonday.toISOString().slice(0, 10) && n.date <= lastSunday.toISOString().slice(0, 10));
+      return notes.filter((n) => n.date >= toISODate(lastMonday) && n.date <= toISODate(lastSunday));
     }
     if (dateFilter === "this-month") {
       const monthStart = todayISO().slice(0, 7);
@@ -613,7 +571,7 @@ export default function DailyNoteApplication() {
     if (trimmed && !customProjects.includes(trimmed)) {
       const updated = [...customProjects, trimmed];
       setCustomProjects(updated);
-      localStorage.setItem("dops-projects", JSON.stringify(updated));
+      localStorage.setItem(storageKey("dops-projects"), JSON.stringify(updated));
       await updateProfile({ customProjects: updated });
       if (selected) updateSelected({ project: trimmed });
       addToast(`Project "${trimmed}" added`, "success");
@@ -625,7 +583,7 @@ export default function DailyNoteApplication() {
   const removeCustomProject = async (pName) => {
     const updated = customProjects.filter((p) => p !== pName);
     setCustomProjects(updated);
-    localStorage.setItem("dops-projects", JSON.stringify(updated));
+    localStorage.setItem(storageKey("dops-projects"), JSON.stringify(updated));
     await updateProfile({ customProjects: updated });
     if (selected && selected.project === pName) {
       updateSelected({ project: updated[0] || "Project" });
@@ -634,6 +592,52 @@ export default function DailyNoteApplication() {
   };
 
 
+
+  const importGithubActivity = async () => {
+    const token = localStorage.getItem("github_pat");
+    const username = localStorage.getItem("github_username");
+    if (!token || !username) {
+      addToast("Connect GitHub first, on the GitHub page.", "info", 4000);
+      return;
+    }
+    setIsImportingGithub(true);
+    try {
+      const search = async (path) => {
+        const res = await fetch(`https://api.github.com/search/${path}`, {
+          headers: { Authorization: `token ${token}`, Accept: "application/vnd.github+json" },
+        });
+        if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+        return (await res.json()).items || [];
+      };
+      const [commits, prs] = await Promise.all([
+        search(`commits?q=author:${username}+committer-date:${selected.date}`),
+        search(`issues?q=is:pr+author:${username}+created:${selected.date}`),
+      ]);
+      const titles = new Set([
+        ...prs.map((pr) => `Opened PR: ${pr.title} (#${pr.number})`),
+        ...commits
+          .map((c) => c.commit.message.split("\n")[0])
+          .filter((msg) => !msg.startsWith("Merge pull request"))
+          .map((msg) => `Commit: ${msg}`),
+      ]);
+      selected.updates.forEach((u) => titles.delete(u.text));
+      if (!titles.size) {
+        addToast(`Nothing new on GitHub for ${selected.date}`, "info");
+        return;
+      }
+      updateSelected({
+        updates: [
+          ...selected.updates.filter((u) => u.text.trim()),
+          ...[...titles].map((text) => ({ id: crypto.randomUUID(), text, done: true })),
+        ],
+      });
+      addToast(`Added ${titles.size} from GitHub`, "success");
+    } catch (error) {
+      addToast(`Couldn’t load GitHub activity: ${error.message}`, "error", 5000);
+    } finally {
+      setIsImportingGithub(false);
+    }
+  };
 
   const addUpdateRow = () => {
     updateSelected({ updates: [...selected.updates, { id: crypto.randomUUID(), text: "", done: false }] });
@@ -700,9 +704,9 @@ export default function DailyNoteApplication() {
 
   if (loadingNotes) {
     return (
-      <div className="min-h-screen bg-[#f7f6f3] dark:bg-slate-900 flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mb-2">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 mb-2">
             D<span className="text-slate-400">.</span>Ops
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">Loading your notes...</p>
@@ -713,7 +717,7 @@ export default function DailyNoteApplication() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f6f3] dark:bg-slate-900 text-slate-900 dark:text-slate-100 transition-colors duration-300">
+    <div className="min-h-screen bg-background text-slate-900 dark:text-slate-100 transition-colors duration-300">
       <ConfirmDialog
         open={confirmOpen}
         title="Delete Note"
@@ -738,13 +742,10 @@ export default function DailyNoteApplication() {
         {/* Top Header Row */}
         <div className="flex items-center justify-between mb-6 print:hidden">
           <div className="flex items-center gap-2">
-            <Link to="/">
-              <Button variant="ghost" className="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 rounded-xl px-2 sm:px-4">
-                <ArrowLeft className="h-4 w-4 sm:mr-2" /> <span className="hidden sm:inline">Back</span>
-              </Button>
-            </Link>
+            <h1 className="whitespace-nowrap text-xl font-semibold tracking-tight sm:text-2xl">Daily notes</h1>
             <Button 
               variant="outline" 
+              aria-label="Show all notes"
               className="lg:hidden rounded-xl h-9 px-3" 
               onClick={() => setSidebarOpen(!sidebarOpen)}
             >
@@ -752,7 +753,7 @@ export default function DailyNoteApplication() {
             </Button>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <AnimatePresence>
               {saving && (
                 <motion.span
@@ -802,18 +803,7 @@ export default function DailyNoteApplication() {
               </AnimatePresence>
             </div>
 
-            <button
-              onClick={() => window.dispatchEvent(new Event('open-command-palette'))}
-              className="hidden md:flex items-center gap-2 px-3 h-9 text-sm bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400 group"
-            >
-              <Search className="h-4 w-4 text-slate-400 group-hover:text-slate-500 dark:group-hover:text-slate-300" />
-              <span className="tracking-tight mr-2">Search</span>
-              <kbd className="inline-block px-1.5 py-0.5 text-[10px] font-medium bg-slate-100 dark:bg-slate-900 rounded text-slate-400 border border-slate-200 dark:border-slate-700">
-                Ctrl K
-              </kbd>
-            </button>
-
-            <Button variant="outline" className="rounded-xl h-9 px-3" onClick={() => setShowShortcuts(true)} title="Keyboard shortcuts (Ctrl+/)">
+            <Button variant="outline" className="hidden rounded-xl h-9 px-3 md:inline-flex" onClick={() => setShowShortcuts(true)} title="Keyboard shortcuts (Ctrl+/)">
               <Keyboard className="h-4 w-4" />
             </Button>
             
@@ -824,15 +814,15 @@ export default function DailyNoteApplication() {
         </div>
 
         <motion.div 
-          className="grid gap-4 lg:grid-cols-[300px_1fr]"
+          className="grid gap-4 lg:grid-cols-[250px_minmax(0,1fr)]"
           variants={containerVariants}
           initial="hidden"
           animate="show"
         >
           {/* Sidebar */}
           <motion.aside variants={itemVariants} className={`${sidebarOpen ? "block" : "hidden"} lg:block print:hidden`}>
-            <Card className="rounded-[28px] border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm">
-              <CardHeader className="space-y-3 p-6">
+            <Card className="rounded-2xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+              <CardHeader className="space-y-3 p-4">
                 {/* Header row with view toggle */}
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2 text-lg">
@@ -856,6 +846,8 @@ export default function DailyNoteApplication() {
                   </div>
                 </div>
 
+                {sidebarView === "calendar" && (
+                  <>
                 {/* Jump to date */}
                 <div>
                   <label className="text-[10px] font-medium text-slate-400 uppercase tracking-wide mb-1 block">Jump to date</label>
@@ -869,6 +861,8 @@ export default function DailyNoteApplication() {
 
                 {/* Activity heatmap */}
                 <ActivityHeatmap notes={notes} />
+                  </>
+                )}
 
                 {sidebarView === "list" && (
                   <>
@@ -878,7 +872,7 @@ export default function DailyNoteApplication() {
                         ref={searchInputRef}
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Search notes (Ctrl+K)"
+                        placeholder="Search notes"
                         className="rounded-2xl border-slate-200 dark:border-slate-600 pl-9"
                       />
                     </div>
@@ -916,7 +910,7 @@ export default function DailyNoteApplication() {
                 )}
               </CardHeader>
 
-              <CardContent className="space-y-3 max-h-[55vh] overflow-y-auto">
+              <CardContent className="space-y-1 max-h-[60vh] overflow-y-auto px-2 pb-3">
                 {sidebarView === "calendar" ? (
                   <CalendarSidebar
                     notes={notes}
@@ -929,18 +923,14 @@ export default function DailyNoteApplication() {
                     {filtered.map((note) => (
                       <button key={note.id}
                         onClick={() => { setSelectedId(note.id); setSidebarOpen(false); }}
-                        className={`w-full rounded-2xl border p-3 text-left transition ${
-                          selected?.id === note.id
-                            ? "border-slate-900 dark:border-slate-300 bg-slate-900 dark:bg-slate-600 text-white"
-                            : "border-slate-200 dark:border-slate-600 bg-[#fcfcfb] dark:bg-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700"
-                        }`}>
+                        className={`w-full rounded-xl px-3 py-2.5 text-left transition-colors ${selected?.id === note.id ? "bg-blue-50 dark:bg-blue-500/15" : "hover:bg-slate-100 dark:hover:bg-slate-700/50"}`}>
                         <div className="flex items-center justify-between gap-2">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1">
                               {note.pinned && <Pin className="h-3 w-3 shrink-0 text-amber-500" />}
-                              <p className="truncate font-medium"><HighlightText text={note.project} query={query} /></p>
+                              <p className="truncate text-sm font-medium"><HighlightText text={note.project} query={query} /></p>
                             </div>
-                            <p className={`text-xs ${selected?.id === note.id ? "text-slate-300" : "text-slate-500 dark:text-slate-400"}`}>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
                               <HighlightText text={note.date} query={query} />
                             </p>
                             {(note.tags || []).length > 0 && (
@@ -949,9 +939,7 @@ export default function DailyNoteApplication() {
                               </div>
                             )}
                           </div>
-                          <Badge variant={selected?.id === note.id ? "secondary" : "outline"}>
-                            {note.updates.filter((u) => u.text.trim()).length}
-                          </Badge>
+                          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{note.updates.filter((u) => u.done).length}/{note.updates.filter((u) => u.text.trim()).length}</span>
                         </div>
                       </button>
                     ))}
@@ -966,13 +954,13 @@ export default function DailyNoteApplication() {
 
           {/* Main Content */}
           {selected && (
-            <motion.div variants={itemVariants} className="space-y-4">
-              <div className={`grid gap-4 ${showStats ? "xl:grid-cols-[1fr_0.6fr_0.6fr]" : "xl:grid-cols-[1.3fr_0.7fr]"}`}>
-                <Card className="rounded-[28px] border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm">
+            <motion.div variants={itemVariants} className="min-w-0 space-y-4">
+              <div className="grid gap-4 min-[1440px]:grid-cols-[minmax(0,1fr)_340px]">
+                <Card className="rounded-2xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
                   <CardHeader className="p-6">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <CardTitle className="text-lg">Daily Entry</CardTitle>
+                        <CardTitle className="text-lg">{selected.date === todayISO() ? "Today" : parseISODate(selected.date).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</CardTitle>
                         {noteApprovals[selected.id] && (
                           <div title={`Share Status: ${noteApprovals[selected.id]}`}>
                             <CheckCheck className={`h-4 w-4 ${noteApprovals[selected.id] === 'Read' ? 'text-blue-500' : 'text-slate-400'}`} />
@@ -985,9 +973,12 @@ export default function DailyNoteApplication() {
                         </Button>
                         {incompleteCount > 0 && (
                           <Button variant="ghost" size="sm" className="rounded-xl h-8 text-xs gap-1" onClick={carryForwardTasks}>
-                            <ArrowRightCircle className="h-3.5 w-3.5" /> Carry ({incompleteCount})
+                            <ArrowRightCircle className="h-3.5 w-3.5" /> Move {incompleteCount} to next day
                           </Button>
                         )}
+                        <Button variant="ghost" size="icon" className="h-8 w-8 hover:text-red-600" onClick={() => setConfirmOpen(true)} aria-label="Delete this note" title="Delete this note">
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </div>
                     </div>
 
@@ -1056,7 +1047,7 @@ export default function DailyNoteApplication() {
                           className="w-full rounded-2xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-slate-300"
                         >
                           {projectOptions.map((p) => <option key={p} value={p}>{p}</option>)}
-                          <option value="__new__">+ Add new project...</option>
+                          <option value="__new__">Edit projects…</option>
                         </select>
                         <AnimatePresence>
                           {showProjectInput && (
@@ -1079,7 +1070,7 @@ export default function DailyNoteApplication() {
                             </motion.div>
                           )}
                         </AnimatePresence>
-                        {customProjects.length > 1 && (
+                        {showProjectInput && customProjects.length > 1 && (
                           <div className="mt-2 flex flex-wrap gap-1">
                             {customProjects.map((p) => (
                               <span key={p} className="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[10px] text-slate-600 dark:text-slate-300">
@@ -1110,16 +1101,20 @@ export default function DailyNoteApplication() {
                     <div>
                       <div className="mb-3 flex items-center justify-between">
                         <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                          Work Updates
-                          <span className="ml-2 text-[10px] text-slate-400 font-normal">drag to reorder</span>
+                          Tasks
                         </label>
-                        <Button variant="outline" onClick={addUpdateRow} className="rounded-2xl">
+                        <div className="flex items-center gap-2">
+                          <Button variant="ghost" onClick={importGithubActivity} disabled={isImportingGithub}>
+                            {isImportingGithub ? "Importing…" : "Import from GitHub"}
+                          </Button>
+                          <Button variant="outline" onClick={addUpdateRow} className="rounded-2xl">
                           <Plus className="mr-2 h-4 w-4" /> Add
                         </Button>
+                        </div>
                       </div>
                       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                         <SortableContext items={selected.updates.map((u) => u.id)} strategy={verticalListSortingStrategy}>
-                          <div className="space-y-3">
+                          <div className="space-y-1">
                             {selected.updates.map((item) => (
                               <SortableUpdateRow
                                 key={item.id}
@@ -1145,7 +1140,7 @@ export default function DailyNoteApplication() {
                         />
                       </div>
                       <div>
-                        <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">Plan for Tomorrow</label>
+                        <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">Plan for tomorrow</label>
                         <RichTextEditor
                           value={selected.tomorrow}
                           onChange={(val) => updateSelected({ tomorrow: val })}
@@ -1157,108 +1152,38 @@ export default function DailyNoteApplication() {
                   </CardContent>
                 </Card>
 
-                <div className="space-y-4">
-                  <Card className="rounded-[28px] border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm flex flex-col h-[calc(50%-8px)]">
-                    <CardHeader className="py-4 px-6 flex flex-row items-center justify-between pb-2">
-                      <CardTitle className="flex items-center gap-2 text-lg">
-                        <CalendarDays className="h-5 w-5" /> Today Snapshot
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      <div className="rounded-2xl bg-white/50 dark:bg-slate-700/50 p-4">
-                        <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Date</p>
-                        <p className="mt-1 font-medium">{selected.date}</p>
-                      </div>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="rounded-2xl bg-emerald-50/50 dark:bg-emerald-900/10 p-4">
-                          <p className="text-xs uppercase tracking-wide text-emerald-600 dark:text-emerald-400">Done</p>
-                          <p className="mt-1 text-2xl font-semibold text-emerald-700 dark:text-emerald-300">{completedCount}</p>
-                        </div>
-                        <div className="rounded-2xl bg-amber-50/50 dark:bg-amber-900/10 p-4">
-                          <p className="text-xs uppercase tracking-wide text-amber-600 dark:text-amber-400">Pending</p>
-                          <p className="mt-1 text-2xl font-semibold text-amber-700 dark:text-amber-300">{incompleteCount}</p>
-                        </div>
-                      </div>
-                      <div className="rounded-2xl bg-white/50 dark:bg-slate-700/50 p-4">
-                        <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Project</p>
-                        <p className="mt-1 font-medium">{selected.project}</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  <Card className="rounded-[28px] border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm flex flex-col h-[calc(50%-8px)]">
-                    <CardHeader className="py-4 px-6 pb-2">
-                      <CardTitle className="flex items-center gap-2 text-lg">
-                        <Filter className="h-5 w-5" /> Quick Actions
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2 text-sm">
-                      {incompleteCount > 0 && (
-                        <Button variant="outline" className="w-full justify-start rounded-2xl" onClick={carryForwardTasks}>
-                          <ArrowRightCircle className="mr-2 h-4 w-4" /> Carry Forward ({incompleteCount})
-                        </Button>
-                      )}
-                      <Button
-                        variant="outline"
-                        className="w-full justify-start rounded-2xl text-red-600 dark:text-red-400 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
-                        onClick={() => setConfirmOpen(true)}
-                      >
-                        <Trash2 className="mr-2 h-4 w-4" /> Delete Current Note
-                      </Button>
-                    </CardContent>
-                  </Card>
-                </div>
-
-                {showStats && (
-                  <div className="space-y-4">
-                    <StatsPanel notes={notes} />
-                  </div>
-                )}
-              </div>
-
+                <div className="min-w-0 space-y-4 min-[1440px]:sticky min-[1440px]:top-20 min-[1440px]:self-start">
               <Tabs defaultValue="whatsapp" className="space-y-4">
                 <TabsList className="grid w-full grid-cols-2 rounded-2xl bg-white dark:bg-slate-800">
-                  <TabsTrigger value="whatsapp">WhatsApp Update</TabsTrigger>
-                  <TabsTrigger value="weekly">Weekly Report</TabsTrigger>
+                  <TabsTrigger value="whatsapp">Update message</TabsTrigger>
+                  <TabsTrigger value="weekly">Weekly report</TabsTrigger>
                 </TabsList>
                 <TabsContent value="whatsapp">
-                  <Card className="rounded-[28px] border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm">
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-lg">
-                        <MessageSquareText className="h-5 w-5" /> WhatsApp Update Generator
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
+                  <Card className="rounded-2xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    <CardContent className="space-y-3 p-4">
                       <Textarea
                         value={selected.whatsapp_message || buildWhatsappMessage(selected)}
                         onChange={(e) => updateSelected({ whatsapp_message: e.target.value })}
-                        className="min-h-[260px] rounded-2xl font-mono text-sm"
+                        className="min-h-[260px] rounded-lg text-sm leading-relaxed"
                       />
                       <div className="flex flex-wrap gap-2">
                         <Button className="rounded-2xl" onClick={() => copyText(selected.whatsapp_message || buildWhatsappMessage(selected))}>
-                          Copy Message
+                          Copy message
                         </Button>
                         <Button variant="outline" className="rounded-2xl" onClick={() => updateSelected({ whatsapp_message: buildWhatsappMessage(selected) })}>
-                          Regenerate
+                          Rebuild from notes
                         </Button>
                       </div>
                     </CardContent>
                   </Card>
                 </TabsContent>
                 <TabsContent value="weekly">
-                  <Card className="rounded-[28px] border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm">
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-lg">
-                        <FileText className="h-5 w-5" /> Weekly Report Export
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div className="rounded-2xl bg-[#f7f6f3] dark:bg-slate-700 p-4 text-sm text-slate-600 dark:text-slate-400">
-                        Week Range: <span className="font-medium text-slate-900 dark:text-slate-100">{getWeekRange(selected.date)}</span>
-                      </div>
-                      <Textarea value={weeklyPreview} readOnly className="min-h-[320px] rounded-2xl font-mono text-sm" />
+                  <Card className="rounded-2xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    <CardContent className="space-y-3 p-4">
+                      <p className="text-sm text-muted-foreground">{getWeekRange(selected.date)}</p>
+                      <Textarea value={weeklyPreview} readOnly className="min-h-[320px] rounded-lg text-sm leading-relaxed" />
                       <div className="flex flex-wrap gap-2">
-                        <Button className="rounded-2xl" onClick={() => copyText(weeklyPreview)}>Copy Weekly Report</Button>
+                        <Button className="rounded-2xl" onClick={() => copyText(weeklyPreview)}>Copy report</Button>
                         <Button variant="outline" className="rounded-2xl" onClick={exportWeekly}>
                           <Download className="mr-2 h-4 w-4" /> Export .txt
                         </Button>
@@ -1267,14 +1192,14 @@ export default function DailyNoteApplication() {
                   </Card>
                 </TabsContent>
               </Tabs>
+                {showStats && <StatsPanel notes={notes} />}
+                </div>
+              </div>
+
             </motion.div>
           )}
         </motion.div>
 
-        <Separator className="my-6 print:hidden" />
-        <p className="pb-4 text-center text-xs text-slate-500 dark:text-slate-500 print:hidden">
-          D.Ops — Daily project tracking, WhatsApp updates, and weekly reporting.
-        </p>
       </div>
     </div>
   );

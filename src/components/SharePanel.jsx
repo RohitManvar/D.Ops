@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { parseISODate, todayISO, toISODate } from "@/lib/date";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -12,7 +13,6 @@ import {
 
 const MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
-function todayISO() { return new Date().toISOString().slice(0, 10); }
 
 function generateToken() {
   const arr = new Uint8Array(18);
@@ -84,13 +84,13 @@ export default function SharePanel({ open, onClose, notes }) {
   const previewNotes = useMemo(() => {
     if (shareType === "note") return notes.filter(n => n.date === selectedDate);
     if (shareType === "week") {
-      const d = new Date(selectedDate);
+      const d = parseISODate(selectedDate);
       const day = d.getDay();
       const diff = day === 0 ? -6 : 1 - day;
       const mon = new Date(d); mon.setDate(d.getDate() + diff);
       const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
-      const monStr = mon.toISOString().slice(0, 10);
-      const sunStr = sun.toISOString().slice(0, 10);
+      const monStr = toISODate(mon);
+      const sunStr = toISODate(sun);
       return notes.filter(n => n.date >= monStr && n.date <= sunStr);
     }
     if (shareType === "month") return notes.filter(n => n.date.startsWith(selectedMonth));
@@ -106,17 +106,17 @@ export default function SharePanel({ open, onClose, notes }) {
     let dateRangeEnd = selectedDate;
 
     if (shareType === "week") {
-      const d = new Date(selectedDate);
+      const d = parseISODate(selectedDate);
       const day = d.getDay();
       const diff = day === 0 ? -6 : 1 - day;
       const mon = new Date(d); mon.setDate(d.getDate() + diff);
       const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
-      dateRangeStart = mon.toISOString().slice(0, 10);
-      dateRangeEnd = sun.toISOString().slice(0, 10);
+      dateRangeStart = toISODate(mon);
+      dateRangeEnd = toISODate(sun);
     } else if (shareType === "month") {
       const [y, m] = selectedMonth.split("-").map(Number);
       dateRangeStart = `${selectedMonth}-01`;
-      dateRangeEnd = new Date(y, m, 0).toISOString().slice(0, 10);
+      dateRangeEnd = toISODate(new Date(y, m, 0));
     }
 
     const payload = {

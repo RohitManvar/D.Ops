@@ -285,7 +285,7 @@ export default function PublicSharePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f7f6f3] flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <img src="/Do logo.png" alt="D.Ops" className="h-14 w-14 rounded-2xl mx-auto mb-4 object-cover" />
           <div className="animate-spin h-6 w-6 border-2 border-slate-900 border-t-transparent rounded-full mx-auto" />
@@ -296,7 +296,7 @@ export default function PublicSharePage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-[#f7f6f3] flex items-center justify-center px-4">
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
         <div className="text-center max-w-sm">
           <AlertCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
           <h1 className="text-xl font-semibold text-slate-800 mb-2">Link not found</h1>
@@ -311,7 +311,7 @@ export default function PublicSharePage() {
   const isNote = shareData.share_type === "note";
 
   return (
-    <div className="min-h-screen bg-[#f7f6f3]">
+    <div className="min-h-screen bg-background">
       {/* Top bar */}
       <div className="bg-white border-b border-slate-200 px-4 py-3 flex items-center gap-3">
         <img src="/Do logo.png" alt="D.Ops" className="h-8 w-8 rounded-xl object-cover" />

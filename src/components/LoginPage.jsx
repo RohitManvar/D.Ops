@@ -1,188 +1,94 @@
-import React, { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
-import { useNavigate, useLocation } from 'react-router-dom'
+import React, { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/context/AuthProvider'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Separator } from '@/components/ui/separator'
+import { startDemo } from '@/lib/demo/mode'
+
+const ROLES = [
+  { value: 'executor', label: 'I do the work', hint: 'Notes, board, sprints' },
+  { value: 'reviewer', label: 'I review it', hint: 'Updates and approvals' },
+]
 
 export default function LoginPage() {
   const { user, signIn, signUp } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  
-  const [isSignUp, setIsSignUp] = useState(false)
+  const [params] = useSearchParams()
+  const [isSignUp, setIsSignUp] = useState(params.get('mode') === 'signup')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [role, setRole] = useState('executor')
   const [error, setError] = useState('')
-  const [message, setMessage] = useState('')
+  const [sentTo, setSentTo] = useState('')
   const [loading, setLoading] = useState(false)
 
-  // Redirect if already logged in
   useEffect(() => {
-    if (user) {
-      const origin = location.state?.from?.pathname || '/'
-      navigate(origin, { replace: true })
-    }
+    if (!user) return
+    const from = location.state?.from
+    navigate(from ? `${from.pathname}${from.search || ''}` : '/', { replace: true })
   }, [user, navigate, location])
 
-  const handleSubmit = async (e) => {
+  const submit = async (e) => {
     e.preventDefault()
     setError('')
-    setMessage('')
     setLoading(true)
-
-    if (isSignUp) {
-      const { error } = await signUp(email, password, role)
-      if (error) {
-        setError(error.message)
-      } else {
-        setMessage('Check your email for a confirmation link!')
-        setEmail('')
-        setPassword('')
-        setRole('executor')
-      }
-    } else {
-      const { error } = await signIn(email, password)
-      if (error) {
-        setError(error.message)
-      }
-    }
-
+    const { error: failed } = isSignUp ? await signUp(email, password, role) : await signIn(email, password)
     setLoading(false)
+    if (failed) return setError(failed.message)
+    if (isSignUp) { setSentTo(email); setPassword(''); setIsSignUp(false) }
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f6f3] dark:bg-slate-900 flex items-center justify-center px-4">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="w-full max-w-md"
-      >
-        {/* Brand Header */}
-        <div className="text-center mb-8">
-          <motion.div
-            initial={{ scale: 0.8 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 0.4, delay: 0.1 }}
-          >
-            <h1 className="text-5xl font-bold tracking-tight text-slate-900">
-              D<span className="text-slate-400">.</span>Ops
-            </h1>
-            <p className="mt-2 text-sm text-slate-500">Daily Operations & Notes Workspace</p>
-          </motion.div>
-        </div>
+    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+      <header className="px-5 py-5 md:px-8">
+        <Link to="/" className="inline-flex items-center gap-2.5 font-heading text-xl font-semibold tracking-tight"><img src="/icon-192.png" alt="" className="h-8 w-8" /> D.Ops</Link>
+      </header>
 
-        <Card className="rounded-[28px] border-slate-200 bg-white/95 shadow-lg backdrop-blur">
-          <CardHeader className="text-center pb-2">
-            <CardTitle className="text-xl">
-              {isSignUp ? 'Create your account' : 'Welcome back'}
-            </CardTitle>
-            <p className="text-sm text-slate-500 mt-1">
-              {isSignUp ? 'Sign up to start tracking your work' : 'Sign in to your workspace'}
-            </p>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">Email</label>
-                <Input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="rounded-2xl"
-                  required
-                />
+      <main className="mx-auto w-full max-w-sm flex-1 px-5 pb-16 pt-8 md:pt-20">
+        <h1 className="text-3xl font-semibold tracking-tight">{isSignUp ? 'Create your account' : 'Sign in'}</h1>
+
+        {sentTo && <p role="status" className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-200">We sent a link to <strong>{sentTo}</strong>. Open it to confirm your account, then sign in here.</p>}
+
+        <form onSubmit={submit} className="mt-7 space-y-5">
+          <label className="block text-sm font-medium">Email
+            <Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1.5 h-11 bg-card text-base font-normal md:text-sm" />
+          </label>
+          <label className="block text-sm font-medium">Password
+            <Input type="password" autoComplete={isSignUp ? 'new-password' : 'current-password'} required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1.5 h-11 bg-card text-base font-normal md:text-sm" />
+            {isSignUp && <span className="mt-1.5 block font-normal text-muted-foreground">At least 6 characters</span>}
+          </label>
+
+          {isSignUp && (
+            <fieldset>
+              <legend className="mb-1.5 text-sm font-medium">How will you use D.Ops?</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {ROLES.map((r) => (
+                  <label key={r.value} className="cursor-pointer rounded-xl border border-input bg-card p-3 text-sm has-checked:border-blue-600 has-checked:ring-1 has-checked:ring-blue-600 has-focus-visible:ring-2">
+                    <input type="radio" name="role" value={r.value} checked={role === r.value} onChange={() => setRole(r.value)} className="sr-only" />
+                    <span className="block font-medium">{r.label}</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{r.hint}</span>
+                  </label>
+                ))}
               </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">Password</label>
-                <Input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="rounded-2xl"
-                  minLength={6}
-                  required
-                />
-              </div>
+            </fieldset>
+          )}
 
-              {isSignUp && (
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-700">Role</label>
-                  <select
-                    value={role}
-                    onChange={(e) => setRole(e.target.value)}
-                    className="flex h-10 w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-800 dark:bg-slate-950 dark:ring-offset-slate-950 dark:placeholder:text-slate-400 dark:focus-visible:ring-slate-300"
-                  >
-                    <option value="executor">Executor</option>
-                    <option value="reviewer">Reviewer</option>
-                  </select>
-                </div>
-              )}
+          {error && <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">{error}</p>}
 
-              {error && (
-                <motion.div
-                  initial={{ opacity: 0, y: -5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="rounded-2xl bg-red-50 border border-red-200 p-3 text-sm text-red-600"
-                >
-                  {error}
-                </motion.div>
-              )}
+          <Button type="submit" size="xl" variant="brand" className="w-full" disabled={loading}>
+            {isSignUp ? (loading ? 'Creating account…' : 'Create account') : (loading ? 'Signing in…' : 'Sign in')}
+          </Button>
+        </form>
 
-              {message && (
-                <motion.div
-                  initial={{ opacity: 0, y: -5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="rounded-2xl bg-green-50 border border-green-200 p-3 text-sm text-green-700"
-                >
-                  {message}
-                </motion.div>
-              )}
-
-              <Button
-                type="submit"
-                className="w-full rounded-2xl h-11 text-base"
-                disabled={loading}
-              >
-                {loading ? (
-                  <span className="flex items-center gap-2">
-                    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                    </svg>
-                    {isSignUp ? 'Creating account...' : 'Signing in...'}
-                  </span>
-                ) : (
-                  isSignUp ? 'Create Account' : 'Sign In'
-                )}
-              </Button>
-            </form>
-
-            <Separator className="my-5" />
-
-            <p className="text-center text-sm text-slate-500">
-              {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
-              <button
-                type="button"
-                onClick={() => { setIsSignUp(!isSignUp); setError(''); setMessage('') }}
-                className="font-medium text-slate-900 hover:underline"
-              >
-                {isSignUp ? 'Sign In' : 'Sign Up'}
-              </button>
-            </p>
-          </CardContent>
-        </Card>
-
-        <p className="mt-6 text-center text-xs text-slate-400">
-          Built for daily project tracking & team updates
+        <p className="mt-6 text-sm text-muted-foreground">
+          {isSignUp ? 'Already have an account?' : 'New here?'}{' '}
+          <button type="button" onClick={() => { setIsSignUp(!isSignUp); setError('') }} className="font-medium text-foreground underline underline-offset-4 hover:no-underline">{isSignUp ? 'Sign in' : 'Create an account'}</button>
         </p>
-      </motion.div>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Just looking? <button type="button" onClick={startDemo} className="font-medium text-foreground underline underline-offset-4 hover:no-underline">Try the live demo</button>
+        </p>
+      </main>
     </div>
   )
 }

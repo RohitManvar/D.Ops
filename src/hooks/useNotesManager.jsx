@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { addToOfflineQueue, flushOfflineQueue } from "@/lib/offlineSync";
+import { addDays, todayISO } from "@/lib/date";
 import { useToast } from "@/components/ui/toast";
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
 
 export function createEmptyNote(user_id, project) {
   return {
@@ -42,6 +42,9 @@ export function useNotesManager(user, customProjects) {
   const [migrationNeeded, setMigrationNeeded] = useState(false);
   const [noteApprovals, setNoteApprovals] = useState({});
 
+  const notesRef = useRef(notes);
+  useEffect(() => { notesRef.current = notes; }, [notes]);
+
   const saveTimerRef = useRef(null);
   const pendingNoteRef = useRef(null);
 
@@ -70,7 +73,7 @@ export function useNotesManager(user, customProjects) {
 
     const today = todayISO();
     if (!allNotes.some((n) => n.date === today)) {
-      const todayNote = createEmptyNote(user.id, customProjects[0] || "VSM Automation Tool");
+      const todayNote = createEmptyNote(user.id, customProjects[0] || "My project");
       todayNote.whatsapp_message = buildWhatsappMessage(todayNote);
       const { id: _tid, pinned: _tp, tags: _tt, ...todayPayload } = todayNote;
       const { data: inserted, error: insertError } = await supabase.from("notes").insert(todayPayload).select().single();
@@ -164,24 +167,23 @@ export function useNotesManager(user, customProjects) {
   }, [saveNote]);
 
   const updateSelected = useCallback((patch) => {
-    let nextNote = null;
-    setNotes((prev) =>
-      prev.map((n) => {
-        if (n.id !== selectedId) return n;
-        nextNote = { ...n, ...patch };
-        // Don't clobber a manual edit of the WhatsApp message itself
-        if (!("whatsapp_message" in patch)) {
-          nextNote.whatsapp_message = buildWhatsappMessage(nextNote);
-        }
-        return nextNote;
-      })
-    );
-    if (nextNote) debouncedSave(nextNote);
+    // Work from a ref, not inside the setNotes updater: React may run updaters later,
+    // after the save below would already have been skipped.
+    const current = notesRef.current.find((n) => n.id === selectedId);
+    if (!current) return;
+    const nextNote = { ...current, ...patch };
+    // Don't clobber a manual edit of the WhatsApp message itself
+    if (!("whatsapp_message" in patch)) {
+      nextNote.whatsapp_message = buildWhatsappMessage(nextNote);
+    }
+    notesRef.current = notesRef.current.map((n) => (n.id === selectedId ? nextNote : n));
+    setNotes(notesRef.current);
+    debouncedSave(nextNote);
   }, [debouncedSave, selectedId]);
 
   const addNewNote = async (template) => {
     const selectedNote = notes.find(n => n.id === selectedId);
-    const currentProject = selectedNote?.project || customProjects[0] || "VSM Automation Tool";
+    const currentProject = selectedNote?.project || customProjects[0] || "My project";
     const note = createEmptyNote(user.id, currentProject);
     if (template) {
       note.summary = template.data.summary;
@@ -211,7 +213,7 @@ export function useNotesManager(user, customProjects) {
       return existing;
     } else {
       const selectedNote = notes.find(n => n.id === selectedId);
-      const note = createEmptyNote(user.id, selectedNote?.project || customProjects[0] || "VSM Automation Tool");
+      const note = createEmptyNote(user.id, selectedNote?.project || customProjects[0] || "My project");
       note.date = dateStr;
       note.whatsapp_message = buildWhatsappMessage(note);
       const { id: _jid, pinned: _jp, tags: _jt, ...jumpPayload } = note;
@@ -239,7 +241,7 @@ export function useNotesManager(user, customProjects) {
       setNotes(remaining); 
       setSelectedId(remaining[0].id); 
     } else {
-      const fresh = createEmptyNote(user.id, customProjects[0] || "VSM Automation Tool");
+      const fresh = createEmptyNote(user.id, customProjects[0] || "My project");
       fresh.whatsapp_message = buildWhatsappMessage(fresh);
       const { id: _fid, pinned: _fp, tags: _ft, ...freshPayload } = fresh;
       const { data: inserted } = await supabase.from("notes").insert(freshPayload).select().single();
@@ -254,9 +256,7 @@ export function useNotesManager(user, customProjects) {
     const incompleteTasks = selectedNote.updates.filter((u) => !u.done && u.text.trim());
     if (!incompleteTasks.length) { addToast("No incomplete tasks to carry forward", "info"); return; }
     
-    const tomorrow = new Date(selectedNote.date);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomorrowDate = tomorrow.toISOString().slice(0, 10);
+    const tomorrowDate = addDays(selectedNote.date, 1);
     const existingNote = notes.find((n) => n.date === tomorrowDate);
     
     if (existingNote) {

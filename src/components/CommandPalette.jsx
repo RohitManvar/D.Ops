@@ -1,12 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Search, FileText, Calendar, LayoutDashboard, X, ListTodo, BrainCircuit, CalendarDays, Settings, Users } from 'lucide-react';
+import { Search, Calendar, X, FolderKanban } from 'lucide-react';
+import { useWorkspace } from '@/context/WorkspaceProvider';
+import { executorNav, extraPages, reviewerNav } from '@/components/shell/nav';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthProvider';
 
 export default function CommandPalette() {
-  const { user } = useAuth();
+  const { user, isReviewer } = useAuth();
+  const { projects } = useWorkspace();
   const navigate = useNavigate();
   
   const [isOpen, setIsOpen] = useState(false);
@@ -68,22 +71,23 @@ export default function CommandPalette() {
     setLoading(false);
   };
 
+  const pages = [
+    ...(isReviewer ? reviewerNav : executorNav).flatMap((g) => g.items),
+    ...extraPages.filter((p) => !isReviewer || p.to !== '/projects'),
+  ].map((p) => ({ type: 'action', title: p.label, icon: p.icon, action: () => navigate(p.to) }));
+
   const getFilteredResults = () => {
     if (!query.trim()) {
-      return [
-        { type: 'action', title: 'Go to Dashboard', icon: LayoutDashboard, action: () => navigate('/') },
-        { type: 'action', title: 'Daily Notes', icon: FileText, action: () => navigate('/daily-notes') },
-        { type: 'action', title: 'Daily Update Module', icon: FileText, action: () => navigate('/daily-update') },
-        { type: 'action', title: 'Product Backlog', icon: ListTodo, action: () => navigate('/backlog') },
-
-
-        { type: 'action', title: 'Settings Hub', icon: Settings, action: () => navigate('/settings') },
-        { type: 'action', title: 'Team Roster', icon: Users, action: () => navigate('/team') },
-      ];
+      return pages;
     }
 
     const q = query.toLowerCase();
-    const filtered = [];
+    const filtered = [
+      ...pages.filter((p) => p.title.toLowerCase().includes(q)),
+      ...projects
+        .filter((p) => `${p.name} ${p.company}`.toLowerCase().includes(q))
+        .map((p) => ({ type: 'project', title: p.name, subtitle: p.company, icon: FolderKanban, action: () => navigate(`/project/${p.id}`) })),
+    ];
 
     // Filter notes
     results.notes.forEach((note) => {
@@ -100,9 +104,6 @@ export default function CommandPalette() {
           subtitle: note.summary || 'No summary',
           icon: Calendar,
           action: () => {
-             // We navigate to /daily-notes but currently it doesn't take an ID in URL.
-             // But the user could search it. For now, navigate and they can use local search.
-             // Ideally we'd add ?date=YYYY-MM-DD
              navigate(`/daily-notes?date=${note.date}`);
           }
         });
@@ -166,7 +167,7 @@ export default function CommandPalette() {
               ref={inputRef}
               type="text"
               className="ml-3 flex-1 bg-transparent text-slate-900 placeholder-slate-400 outline-none dark:text-slate-100"
-              placeholder="Search notes, jump to pages, or run commands..."
+              placeholder="Search notes, projects and pages"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -175,6 +176,7 @@ export default function CommandPalette() {
             />
             {loading && <div className="animate-spin h-4 w-4 border-2 border-indigo-500 border-t-transparent rounded-full" />}
             <button 
+              aria-label="Close search"
               onClick={() => setIsOpen(false)}
               className="ml-2 rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
@@ -234,7 +236,7 @@ export default function CommandPalette() {
               <span>•</span>
               <span><kbd className="rounded bg-slate-200 px-1 py-0.5 font-mono text-slate-700 dark:bg-slate-700 dark:text-slate-300">Enter</kbd> to select</span>
             </div>
-            <span>D.Ops Command Palette</span>
+            
           </div>
         </motion.div>
       </div>
