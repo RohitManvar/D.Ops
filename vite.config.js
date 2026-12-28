@@ -12,8 +12,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],
       manifest: {
-        name: 'Daywright',
-        short_name: 'Daywright',
+        name: 'D.Ops',
+        short_name: 'D.Ops',
         description: 'Daily notes, sprints, a board and documents in one workspace',
         theme_color: '#f7f8fa',
         background_color: '#f7f8fa',

@@ -62,7 +62,7 @@ export default function LoginPage() {
 
           {isSignUp && (
             <fieldset>
-              <legend className="mb-1.5 text-sm font-medium">How will you use Daywright?</legend>
+              <legend className="mb-1.5 text-sm font-medium">How will you use D.Ops?</legend>
               <div className="grid grid-cols-2 gap-2">
                 {ROLES.map((r) => (
                   <label key={r.value} className="cursor-pointer rounded-xl border border-input bg-card p-3 text-sm has-checked:border-blue-600 has-checked:ring-1 has-checked:ring-blue-600 has-focus-visible:ring-2">

@@ -1,6 +1,6 @@
 import React from 'react'
 
-/** The Daywright mark: a D built from three stacked tasks, with today in blue. Takes the text colour. */
+/** The D.Ops mark: a D built from three stacked tasks, with today in blue. Takes the text colour. */
 export function LogoMark({ className = '' }) {
   return (
     <svg viewBox="0 0 40 40" className={`shrink-0 ${className}`} aria-hidden="true">
@@ -14,7 +14,7 @@ export function LogoMark({ className = '' }) {
 export function Brand({ className = '' }) {
   return (
     <span className={`inline-flex items-center gap-[0.45em] font-heading font-semibold tracking-tight ${className}`}>
-      <LogoMark className="h-[0.95em] w-[0.95em]" /> Daywright
+      <LogoMark className="h-[0.95em] w-[0.95em]" /> D.Ops
     </span>
   )
 }

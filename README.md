@@ -1,12 +1,12 @@
-# Daywright
+# D.Ops
 
 **[Try the live demo](https://d-ops.vercel.app)**: sample projects, no sign-up. Changes stay in your browser tab.
 
-![Daywright home](public/shots/home-light.webp)
+![D.Ops home](public/shots/home-light.webp)
 
 A powerful, fast, and feature-rich Daily Operations Workspace built with React 19, Vite, Tailwind CSS, and Supabase. 
 
-Daywright (formerly D.Ops) is designed to help you track daily summaries, plan projects with advanced Gantt charts, author rich documents, and manage project updates seamlessly.
+D.Ops is designed to help you track daily summaries, plan projects with advanced Gantt charts, author rich documents, and manage project updates seamlessly.
 
 ## 🚀 Features
 

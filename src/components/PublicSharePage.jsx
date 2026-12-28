@@ -400,7 +400,7 @@ export default function PublicSharePage() {
 
         {/* Footer */}
         <p className="text-center text-xs text-slate-400 pb-4 mt-8">
-          Shared via Daywright · {shareData?.permission_level === 'write' ? 'Write access enabled' : shareData?.permission_level === 'review' ? 'Review access enabled' : 'Read-only view'}
+          Shared via D.Ops · {shareData?.permission_level === 'write' ? 'Write access enabled' : shareData?.permission_level === 'review' ? 'Review access enabled' : 'Read-only view'}
         </p>
       </div>
     </div>
