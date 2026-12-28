@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { Brand } from '@/components/ui/Brand'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/context/AuthProvider'
 import { Button } from '@/components/ui/button'
@@ -42,7 +43,7 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
       <header className="px-5 py-5 md:px-8">
-        <Link to="/" className="inline-flex items-center gap-2.5 font-heading text-xl font-semibold tracking-tight"><img src="/icon-192.png" alt="" className="h-8 w-8" /> D.Ops</Link>
+        <Link to="/"><Brand className="text-2xl" /></Link>
       </header>
 
       <main className="mx-auto w-full max-w-sm flex-1 px-5 pb-16 pt-8 md:pt-20">
@@ -61,7 +62,7 @@ export default function LoginPage() {
 
           {isSignUp && (
             <fieldset>
-              <legend className="mb-1.5 text-sm font-medium">How will you use D.Ops?</legend>
+              <legend className="mb-1.5 text-sm font-medium">How will you use Daywright?</legend>
               <div className="grid grid-cols-2 gap-2">
                 {ROLES.map((r) => (
                   <label key={r.value} className="cursor-pointer rounded-xl border border-input bg-card p-3 text-sm has-checked:border-blue-600 has-checked:ring-1 has-checked:ring-blue-600 has-focus-visible:ring-2">

@@ -1,4 +1,5 @@
 import React, { Suspense, useEffect, useState } from 'react'
+import { Brand } from '@/components/ui/Brand'
 import { Link, NavLink, Outlet, matchPath, useLocation } from 'react-router-dom'
 import { Menu, Moon, Plus, Search, Settings, Share2, Sun, X } from 'lucide-react'
 import { useAuth } from '@/context/AuthProvider'
@@ -34,9 +35,7 @@ function Sidebar({ onNewProject, onProfile }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-14 shrink-0 items-center px-5">
-        <Link to="/" className="flex items-center gap-2.5 font-heading text-lg font-semibold tracking-tight">
-          <img src="/icon-192.png" alt="" className="h-7 w-7" /> D.Ops
-        </Link>
+        <Link to="/"><Brand className="text-xl" /></Link>
       </div>
 
       <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 pb-4 pt-2">

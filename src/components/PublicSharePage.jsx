@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { Brand } from '@/components/ui/Brand'
 import { useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { supabase } from "@/lib/supabaseClient";
@@ -287,7 +288,7 @@ export default function PublicSharePage() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <img src="/Do logo.png" alt="D.Ops" className="h-14 w-14 rounded-2xl mx-auto mb-4 object-cover" />
+          <Brand className="mb-4 text-2xl text-foreground" />
           <div className="animate-spin h-6 w-6 border-2 border-slate-900 border-t-transparent rounded-full mx-auto" />
         </div>
       </div>
@@ -314,11 +315,8 @@ export default function PublicSharePage() {
     <div className="min-h-screen bg-background">
       {/* Top bar */}
       <div className="bg-white border-b border-slate-200 px-4 py-3 flex items-center gap-3">
-        <img src="/Do logo.png" alt="D.Ops" className="h-8 w-8 rounded-xl object-cover" />
-        <div>
-          <span className="font-semibold text-slate-800">D.Ops</span>
-          <span className="ml-2 text-xs text-slate-400">Shared Work Summary</span>
-        </div>
+        <Brand className="text-lg text-slate-900" />
+        <span className="text-xs text-slate-500">Shared Work Summary</span>
       </div>
 
       <div className="mx-auto max-w-3xl px-4 py-8 space-y-6">
@@ -402,7 +400,7 @@ export default function PublicSharePage() {
 
         {/* Footer */}
         <p className="text-center text-xs text-slate-400 pb-4 mt-8">
-          Shared via D.Ops · {shareData?.permission_level === 'write' ? 'Write access enabled' : shareData?.permission_level === 'review' ? 'Review access enabled' : 'Read-only view'}
+          Shared via Daywright · {shareData?.permission_level === 'write' ? 'Write access enabled' : shareData?.permission_level === 'review' ? 'Review access enabled' : 'Read-only view'}
         </p>
       </div>
     </div>

@@ -553,7 +553,7 @@ export default function SharePanel({ open, onClose, notes }) {
                       </Button>
                     </div>
                     <Button
-                      onClick={() => window.open(`mailto:?subject=Shared Document via D.Ops&body=Here is the link to the document: ${generatedLink.url}`)}
+                      onClick={() => window.open(`mailto:?subject=Shared Document via Daywright&body=Here is the link to the document: ${generatedLink.url}`)}
                       className="w-full rounded-xl h-9 text-sm mt-2"
                       variant="secondary"
                     >

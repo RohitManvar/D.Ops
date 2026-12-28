@@ -1,4 +1,5 @@
 import React from 'react'
+import { Brand } from '@/components/ui/Brand'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -22,7 +23,7 @@ function Shot({ name, alt, eager, className = '' }) {
 }
 
 const FEATURES = [
-  { shot: 'notes', alt: 'Daily notes with a task list and the update message built from it', title: 'Write it once, send it as your update', body: 'Tick off tasks through the day. D.Ops turns them into a message for WhatsApp, a weekly report, or a link your reviewer can open without an account.' },
+  { shot: 'notes', alt: 'Daily notes with a task list and the update message built from it', title: 'Write it once, send it as your update', body: 'Tick off tasks through the day. Daywright turns them into a message for WhatsApp, a weekly report, or a link your reviewer can open without an account.' },
   { shot: 'board', alt: 'Board with tasks in four columns', title: 'One task, on the board and in the plan', body: 'Drag a card to Done and its status changes in the product plan too. Add work in either place and it shows up in both.' },
   { shot: 'timeline', alt: 'Project timeline with phases and bars by day', title: 'See when it lands', body: 'Lay a project out by phase, day by day. Double-click to rename, drag to reorder, and press Ctrl+Z when you change your mind.' },
 ]
@@ -31,7 +32,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 md:px-8">
-        <span className="flex items-center gap-2.5 font-heading text-xl font-semibold tracking-tight"><img src="/icon-192.png" alt="" className="h-8 w-8" /> D.Ops</span>
+        <Brand className="text-2xl" />
         <Button asChild variant="ghost"><Link to="/login">Sign in</Link></Button>
       </header>
 
@@ -44,7 +45,7 @@ export default function LandingPage() {
             <Button size="xl" variant="outline" asChild><Link to="/login?mode=signup">Create an account</Link></Button>
           </div>
           <p className="mt-3 text-sm text-muted-foreground">The demo opens right away with sample projects. No sign-up.</p>
-          <div className="mt-14 md:mt-16"><Shot name="home" eager alt="D.Ops home with today’s tasks, the current sprint and recent documents" /></div>
+          <div className="mt-14 md:mt-16"><Shot name="home" eager alt="Daywright home with today’s tasks, the current sprint and recent documents" /></div>
         </section>
 
         <div className="border-t border-border bg-card">

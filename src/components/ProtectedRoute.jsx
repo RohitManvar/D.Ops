@@ -1,4 +1,5 @@
 import React from 'react';
+import { Brand } from '@/components/ui/Brand'
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthProvider';
 
@@ -10,9 +11,7 @@ export default function ProtectedRoute({ children, allowedRoles }) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mb-2">
-            D<span className="text-slate-400">.</span>Ops
-          </h1>
+          <Brand className="text-3xl text-foreground" />
           <div className="animate-spin h-6 w-6 border-2 border-slate-900 dark:border-slate-100 border-t-transparent rounded-full mx-auto mt-4" />
         </div>
       </div>
