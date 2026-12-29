@@ -5,28 +5,23 @@ import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTheme } from '@/context/ThemeProvider'
 import { startDemo } from '@/lib/demo/mode'
+import DayStory from './DayStory'
+import { BoardScene, ShareScene, TimelineScene } from './FeatureScenes'
 
 const REPO = 'https://github.com/RohitManvar/D.Ops'
 
-function Shot({ name, alt, eager, className = '' }) {
+function HomeShot() {
   const { dark } = useTheme()
   return (
     <img
-      src={`/shots/${name}-${dark ? 'dark' : 'light'}.webp`}
-      alt={alt}
+      src={`/shots/home-${dark ? 'dark' : 'light'}.webp`}
+      alt="D.Ops home with today’s tasks, the current sprint and recent documents"
       width="1280"
       height="800"
-      loading={eager ? 'eager' : 'lazy'}
-      className={`h-auto w-full rounded-xl border border-border shadow-[0_24px_60px_-24px_rgba(16,24,48,0.35)] ${className}`}
+      className="h-auto w-full rounded-xl border border-border shadow-[0_24px_60px_-24px_rgba(16,24,48,0.35)]"
     />
   )
 }
-
-const FEATURES = [
-  { shot: 'notes', alt: 'Daily notes with a task list and the update message built from it', title: 'Write it once, send it as your update', body: 'Tick off tasks through the day. D.Ops turns them into a message for WhatsApp, a weekly report, or a link your reviewer can open without an account.' },
-  { shot: 'board', alt: 'Board with tasks in four columns', title: 'One task, on the board and in the plan', body: 'Drag a card to Done and its status changes in the product plan too. Add work in either place and it shows up in both.' },
-  { shot: 'timeline', alt: 'Project timeline with phases and bars by day', title: 'See when it lands', body: 'Lay a project out by phase, day by day. Double-click to rename, drag to reorder, and press Ctrl+Z when you change your mind.' },
-]
 
 export default function LandingPage() {
   return (
@@ -45,20 +40,19 @@ export default function LandingPage() {
             <Button size="xl" variant="outline" asChild><Link to="/login?mode=signup">Create an account</Link></Button>
           </div>
           <p className="mt-3 text-sm text-muted-foreground">The demo opens right away with sample projects. No sign-up.</p>
-          <div className="mt-14 md:mt-16"><Shot name="home" eager alt="D.Ops home with today’s tasks, the current sprint and recent documents" /></div>
+          <div className="mt-14 md:mt-16"><HomeShot /></div>
         </section>
 
-        <div className="border-t border-border bg-card">
-          <div className="mx-auto max-w-6xl space-y-20 px-5 py-20 md:space-y-28 md:px-8 md:py-28">
-            {FEATURES.map((f) => (
-              <section key={f.shot} className="grid items-center gap-8 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-14">
-                <div>
-                  <h2 className="text-balance text-2xl font-semibold leading-tight tracking-tight md:text-3xl">{f.title}</h2>
-                  <p className="mt-3 text-pretty leading-relaxed text-muted-foreground">{f.body}</p>
-                </div>
-                <Shot name={f.shot} alt={f.alt} />
-              </section>
-            ))}
+        <div className="border-t border-border"><DayStory /></div>
+
+        <div className="border-y border-border bg-card">
+          <div className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-28">
+            <h2 className="mb-12 text-3xl font-semibold tracking-tight md:mb-16 md:text-4xl">The rest of the project lives here too</h2>
+            <BoardScene />
+            <div className="mt-16 grid gap-16 md:mt-24 lg:grid-cols-2 lg:gap-14">
+              <TimelineScene />
+              <ShareScene />
+            </div>
           </div>
         </div>
 
