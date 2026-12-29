@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Brand } from '@/components/ui/Brand'
 import { storageKey } from "@/lib/demo/mode";
 import { parseISODate, todayISO, toISODate } from "@/lib/date";
 import { Link, useSearchParams } from "react-router-dom";
@@ -706,9 +707,7 @@ export default function DailyNoteApplication() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 mb-2">
-            D<span className="text-slate-400">.</span>Ops
-          </h1>
+          <Brand className="mb-2 text-2xl text-foreground" />
           <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">Loading your notes...</p>
           <div className="animate-spin h-6 w-6 border-2 border-slate-900 dark:border-slate-100 border-t-transparent rounded-full mx-auto" />
         </div>

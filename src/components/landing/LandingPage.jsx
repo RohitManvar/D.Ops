@@ -1,4 +1,5 @@
 import React from 'react'
+import { Brand } from '@/components/ui/Brand'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -31,7 +32,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 md:px-8">
-        <span className="flex items-center gap-2.5 font-heading text-xl font-semibold tracking-tight"><img src="/icon-192.png" alt="" className="h-8 w-8" /> D.Ops</span>
+        <Brand className="text-2xl" />
         <Button asChild variant="ghost"><Link to="/login">Sign in</Link></Button>
       </header>
 
