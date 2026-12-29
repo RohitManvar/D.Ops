@@ -111,34 +111,21 @@ export default function PublicDocumentPage() {
 
   useEffect(() => {
     const load = async () => {
-      // 1. Fetch link data
-      const { data: linkData, error: linkError } = await supabase
-        .from('shared_links')
-        .select('*')
-        .eq('token', token)
-        .single();
+      const { data, error: loadError } = await supabase.rpc('get_shared_document', { p_token: token });
 
-      if (linkError || !linkData || linkData.share_type !== 'document') {
+      if (loadError) {
+        setError("Something went wrong while loading. Please try again in a moment.");
+        setLoading(false);
+        return;
+      }
+      if (!data) {
         setError("This document link is invalid or has been deleted.");
         setLoading(false);
         return;
       }
 
-      setPermissionLevel(linkData.permission_level || 'read');
-
-      // 2. Fetch document data
-      const { data: docData, error: docError } = await supabase
-        .from('documents')
-        .select('*')
-        .eq('id', linkData.document_id)
-        .single();
-
-      if (docError || !docData) {
-        setError("Document not found.");
-        setLoading(false);
-        return;
-      }
-
+      const { permission_level, document: docData } = data;
+      setPermissionLevel(permission_level);
       setDocData(docData);
       if (editor && !editor.isDestroyed) {
         editor.commands.setContent(docData.content);
@@ -152,15 +139,12 @@ export default function PublicDocumentPage() {
     if (!docData || permissionLevel !== 'write' || !editor) return;
     try {
       setSaving(true);
-      const { error } = await supabase
-        .from('documents')
-        .update({
-          content: editor.getHTML(),
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', docData.id);
+      const { data: saved, error } = await supabase.rpc('save_shared_document', {
+        p_token: token, p_content: editor.getHTML(),
+      });
 
       if (error) throw error;
+      if (!saved) throw new Error('This link no longer allows edits');
       addToast("Changes saved successfully", "success");
     } catch (err) {
       console.error(err);

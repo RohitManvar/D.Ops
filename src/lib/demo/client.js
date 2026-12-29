@@ -99,11 +99,48 @@ class Query {
   }
 }
 
+// Same behaviour as the functions in supabase/1-share-functions.sql
+const findLink = (token, isDocument) =>
+  db.shared_links.find((l) => l.token === token && (l.share_type === 'document') === isDocument)
+const linkedNotes = (link) =>
+  db.notes.filter((n) => n.user_id === link.user_id && n.date >= link.date_range_start && n.date <= link.date_range_end)
+const linkedDocument = (link) => db.documents.find((d) => d.id === link.document_id)
+
+const functions = {
+  get_shared_notes: ({ p_token }) => {
+    const link = findLink(p_token, false)
+    return link ? { link, notes: linkedNotes(link).sort((a, b) => compare(b.date, a.date)) } : null
+  },
+  set_shared_task: ({ p_token, p_note_id, p_task_id, p_done }) => {
+    const link = findLink(p_token, false)
+    if (link?.permission_level !== 'write') return false
+    const task = linkedNotes(link).find((n) => n.id === p_note_id)?.updates.find((u) => String(u.id) === p_task_id)
+    if (!task) return false
+    task.done = p_done
+    persist(STORE, db)
+    return true
+  },
+  get_shared_document: ({ p_token }) => {
+    const link = findLink(p_token, true)
+    const doc = link && linkedDocument(link)
+    return doc ? { permission_level: link.permission_level, document: doc } : null
+  },
+  save_shared_document: ({ p_token, p_content }) => {
+    const link = findLink(p_token, true)
+    const doc = link?.permission_level === 'write' && linkedDocument(link)
+    if (!doc) return false
+    doc.content = p_content
+    persist(STORE, db)
+    return true
+  },
+}
+
 const listeners = new Set()
 const unavailable = (what) => ({ data: {}, error: { message: `${what} isn’t available in the demo.` } })
 
 export const demoClient = {
   from: (table) => new Query(table),
+  rpc: async (name, args) => ({ data: structuredClone(functions[name](args)), error: null }),
   auth: {
     getSession: async () => ({ data: { session: { user } }, error: null }),
     onAuthStateChange: (callback) => {

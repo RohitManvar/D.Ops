@@ -82,6 +82,15 @@ The application follows a modular, feature-centric architecture built on React:
    npm test
    ```
 
+### Database access rules
+
+Two SQL files in `supabase/` decide who can read what. Run them in the Supabase SQL editor, in order:
+
+1. `1-share-functions.sql` adds the functions that share links use. It changes no existing access.
+2. `2-access-rules.sql` limits every table to its owner, plus items sent to a reviewer. Run it once this version of the app is live. The report at the end lists anything left to check.
+
+`undo-access-rules.sql` puts the previous rules back. `supabase/tests/run.sh` tests all of it on an empty Postgres server, and CI runs it on every pull request.
+
 Without a `.env` file the app still starts, and only the demo is available.
 
 ## 📝 License

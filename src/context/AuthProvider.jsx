@@ -5,6 +5,14 @@ const AuthContext = createContext({})
 
 export const useAuth = () => useContext(AuthContext)
 
+/** Adds the profile row if it's missing. Only works once signed in, so accounts that
+ *  confirm by email get theirs on the first sign-in. */
+const ensureProfile = (user) =>
+  supabase.from('profiles').upsert(
+    { id: user.id, email: user.email, role: user.user_metadata?.role || 'executor' },
+    { onConflict: 'id', ignoreDuplicates: true },
+  )
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -34,11 +42,7 @@ export function AuthProvider({ children }) {
     })
     
     if (data?.user && !error) {
-      await supabase.from('profiles').insert({
-        id: data.user.id,
-        email: data.user.email,
-        role: role
-      })
+      if (data.session) await ensureProfile(data.user)
     }
     
     return { data, error }
@@ -46,6 +50,7 @@ export function AuthProvider({ children }) {
 
   const signIn = async (email, password) => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+    if (data?.user && !error) await ensureProfile(data.user)
     return { data, error }
   }
 

@@ -3,6 +3,7 @@ import { Brand } from '@/components/ui/Brand'
 import { useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { supabase } from "@/lib/supabaseClient";
+import { useToast } from "@/components/ui/toast";
 import { CheckSquare, Square, Calendar, AlertCircle, ArrowRight } from "lucide-react";
 
 const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -205,6 +206,8 @@ function MonthCalendar({ notes, selectedDate, onSelectDate }) {
 
 export default function PublicSharePage() {
   const { token } = useParams();
+  const { addToast } = useToast();
+  const [feedback, setFeedback] = useState("");
   const [shareData, setShareData] = useState(null);
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -213,34 +216,20 @@ export default function PublicSharePage() {
 
   useEffect(() => {
     const load = async () => {
-      // Load the share link record
-      const { data: link, error: linkErr } = await supabase
-        .from("shared_links")
-        .select("*")
-        .eq("token", token)
-        .single();
+      const { data, error: loadError } = await supabase.rpc("get_shared_notes", { p_token: token });
 
-      if (linkErr || !link) {
+      if (loadError) {
+        setError("Something went wrong while loading. Please try again in a moment.");
+        setLoading(false);
+        return;
+      }
+      if (!data) {
         setError("This link is invalid or has been deleted.");
         setLoading(false);
         return;
       }
 
-      // Load notes in the date range for that user
-      const { data: noteData, error: noteErr } = await supabase
-        .from("notes")
-        .select("*")
-        .eq("user_id", link.user_id)
-        .gte("date", link.date_range_start)
-        .lte("date", link.date_range_end)
-        .order("date", { ascending: false });
-
-      if (noteErr) {
-        setError("Failed to load notes.");
-        setLoading(false);
-        return;
-      }
-
+      const { link, notes: noteData } = data;
       setShareData(link);
       setNotes((noteData || []).map(n => ({ ...n, tags: n.tags ?? [], updates: n.updates ?? [] })));
 
@@ -260,18 +249,31 @@ export default function PublicSharePage() {
     // Only allow edit if permission is write
     if (shareData?.permission_level !== 'write') return;
 
-    // Optimistic UI update
-    setNotes(prevNotes => prevNotes.map(n => {
-      if (n.id !== noteId) return n;
-      const updatedTasks = n.updates.map(u => u.id === taskId ? { ...u, done: !u.done } : u);
-      return { ...n, updates: updatedTasks };
+    const task = notes.find(n => n.id === noteId)?.updates.find(u => u.id === taskId);
+    if (!task) return;
+
+    const setDone = (done) => setNotes(prev => prev.map(n => n.id !== noteId ? n : {
+      ...n, updates: n.updates.map(u => u.id === taskId ? { ...u, done } : u),
     }));
 
-    // Update in Supabase
-    const noteToUpdate = notes.find(n => n.id === noteId);
-    if (noteToUpdate) {
-      const updatedTasks = noteToUpdate.updates.map(u => u.id === taskId ? { ...u, done: !u.done } : u);
-      await supabase.from("notes").update({ updates: updatedTasks }).eq("id", noteId);
+    setDone(!task.done);
+    const { data: saved, error: saveError } = await supabase.rpc("set_shared_task", {
+      p_token: token, p_note_id: String(noteId), p_task_id: String(taskId), p_done: !task.done,
+    });
+    if (saveError || !saved) {
+      setDone(task.done);
+      addToast("Couldn’t save that change. The link may no longer allow edits.", "error");
+    }
+  };
+
+  // There is nowhere to store feedback yet, so hand it to the reviewer to send themselves
+  const copyFeedback = async () => {
+    if (!feedback.trim()) return;
+    try {
+      await navigator.clipboard.writeText(feedback.trim());
+      addToast("Feedback copied. Paste it into a message to the owner.", "copied", 5000);
+    } catch {
+      addToast("Couldn’t copy. Select the text and copy it by hand.", "error", 5000);
     }
   };
 
@@ -387,14 +389,16 @@ export default function PublicSharePage() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-8 rounded-2xl border border-slate-200 bg-white p-5">
             <h3 className="text-sm font-semibold text-slate-800 mb-3">Leave a Review Note</h3>
             <textarea
+              value={feedback}
+              onChange={(e) => setFeedback(e.target.value)}
               placeholder="Write your feedback or review notes here..."
               rows={4}
               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 mb-3"
             />
-            <button className="bg-slate-900 text-white rounded-xl px-4 py-2 text-sm font-medium hover:bg-slate-800 transition">
-              Submit Feedback
+            <button onClick={copyFeedback} className="bg-slate-900 text-white rounded-xl px-4 py-2 text-sm font-medium hover:bg-slate-800 transition">
+              Copy feedback
             </button>
-            <p className="text-[11px] text-slate-400 mt-2">Note: This will notify the document owner.</p>
+            <p className="text-[11px] text-slate-400 mt-2">Copies your text so you can send it to the owner.</p>
           </motion.div>
         )}
 
